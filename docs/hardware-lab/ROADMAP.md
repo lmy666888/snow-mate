@@ -1,0 +1,10 @@
+# Physical integration roadmap
+
+1. **Local Lab V0.1 (implemented)**: independent software simulation, deterministic scenarios, typed pipeline, 3D concept and exports. Preserve M1.1 independent-review/main merge gate; no release tag or public deployment from this work.
+2. **Bench prototype (proposed)**: select exact ESP32-S3 module, BMI270 board and safe power components; inspect datasheets, wire sensor bus and verify stationary SI signals against reference orientation. Record firmware version, ranges, filters, FIFO timestamping and axis mapping. Do not start with body-worn battery tests.
+3. **Transport (proposed)**: define and test BLE framing/MTU, clock synchronization, sequence/session reboot semantics, backpressure and outage recovery. Implement iPhone adapter behind reviewed schema/provenance conversion and packet validation. Validate real 25/50/100 Hz throughput and battery measurements. Do not reuse simulation labels for hardware evidence.
+4. **Calibration and packaging (unvalidated)**: characterize bias/noise/drift and temperature, mechanical fit, antenna keep-out, enclosure sealing, battery cold behavior and charging protection. Obtain appropriate electrical/mechanical expertise before wearable trials.
+5. **Controlled physical validation (not performed)**: independent reference measurements and repeatable placements; quantify timestamp error, packet loss, angle drift and scenario confusion with a documented dataset. Separate training/tuning from evaluation; never transfer synthetic test success into scientific accuracy.
+6. **Research (future)**: optional local flash and clock-aware retransmission, phone GPS, multiple IMUs, pressure/EMG. Evaluate whether each signal supports an actual coaching claim. Real authentication, backend, privacy, native device testing and production readiness remain separate product milestones.
+
+Exit criteria must be evidenced at each stage. Existing owner and GitHub branch protection approvals remain required for protected merges; this roadmap grants no authority to bypass them or deploy publicly.

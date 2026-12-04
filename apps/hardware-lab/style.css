@@ -1,0 +1,630 @@
+@font-face {
+  font-family: Allura;
+  src: url("/Allura-Regular.ttf");
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #fff1f4;
+  color: #493541;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+}
+header {
+  height: 82px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 3%;
+  border-bottom: 1px solid #e8ceda;
+  background: #fffafccc;
+}
+header > div {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.brand {
+  font: 44px Allura;
+  color: #885a7c;
+  letter-spacing: 0;
+}
+.divider {
+  color: #d5b6c7;
+}
+small,
+.hint,
+footer {
+  color: #806572;
+}
+.header-actions {
+  gap: 12px;
+}
+main {
+  max-width: 1800px;
+  margin: auto;
+  padding: 24px 3%;
+}
+.intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+}
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #885a7c;
+  margin: 0;
+}
+h1 {
+  font-size: 32px;
+  letter-spacing: -1px;
+  margin: 4px 0;
+}
+p {
+  margin: 6px 0;
+}
+h2 {
+  font-size: 12px;
+  letter-spacing: 1px;
+  margin: 0;
+}
+h3 {
+  font-size: 27px;
+  margin: 16px 0;
+}
+.local {
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  gap: 18px;
+}
+.card {
+  background: #fffafc;
+  border: 1px solid #e8ceda;
+  border-radius: 20px;
+  padding: 21px;
+  min-width: 0;
+  box-shadow: 0 6px 22px #68415a04;
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+.badge {
+  background: #f0e3eb;
+  border: 1px solid #d8bfce;
+  border-radius: 30px;
+  padding: 5px 10px;
+  font-size: 10px;
+  color: #754a69;
+  white-space: nowrap;
+}
+button,
+select,
+input {
+  font: inherit;
+  border: 1px solid #dfc6d4;
+  border-radius: 9px;
+  background: #fffafc;
+  color: #493541;
+  padding: 8px 11px;
+}
+button {
+  cursor: pointer;
+  font-size: 12px;
+  transition: background 0.15s;
+}
+button:hover {
+  background: #f5e4ec;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #ba8aa9;
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.primary {
+  background: #885a7c;
+  color: white;
+  border-color: #885a7c;
+}
+.primary:hover {
+  background: #704b67;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+#scene {
+  height: 280px;
+  background: radial-gradient(ellipse, #f0dce7, #fffafc 70%);
+  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+}
+#scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.scene-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #806572;
+  margin: 10px 0;
+}
+.scene-tools span {
+  margin-left: auto;
+}
+.parts {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.parts button {
+  font-size: 10px;
+  padding: 5px 9px;
+}
+#part-info {
+  font-size: 12px;
+  min-height: 36px;
+  margin: 12px 0;
+}
+.note {
+  padding: 12px;
+  border-left: 3px solid #b78aa5;
+  background: #f7edf2;
+  font-size: 11px;
+  color: #745a6b;
+}
+.device {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pod-icon {
+  font-size: 30px;
+  background: #f5e4ec;
+  padding: 5px 15px;
+  border-radius: 12px;
+}
+.device p {
+  font-size: 11px;
+  color: #806572;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  color: #806572;
+}
+input,
+select {
+  width: 100%;
+  font-size: 13px;
+}
+.hint {
+  font-size: 10px;
+  margin-top: 10px;
+}
+.recording {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+}
+.recording label {
+  flex-direction: row;
+  align-items: center;
+}
+.recording input {
+  width: auto;
+}
+#status {
+  font-size: 11px;
+  color: #885a7c;
+  min-height: 30px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.metrics div {
+  display: flex;
+  flex-direction: column;
+}
+.metrics small {
+  font-size: 10px;
+}
+.metrics strong {
+  font-size: 24px;
+  letter-spacing: -1px;
+}
+.metrics span {
+  font-size: 9px;
+  color: #806572;
+}
+.charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 18px;
+}
+.charts p {
+  font-size: 10px;
+}
+.legend {
+  float: right;
+  color: #885a7c;
+}
+.charts canvas {
+  width: 100%;
+  height: 140px;
+  background: #fcf4f8;
+  border-radius: 10px;
+}
+.orientation {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  min-height: 83px;
+  margin: 10px 0 20px;
+  padding-left: 14px;
+}
+.orientation p {
+  font-size: 11px;
+  color: #806572;
+}
+#motion-pod {
+  width: 58px;
+  height: 65px;
+  border: 2px solid #885a7c;
+  border-radius: 17px;
+  background: #eed5e3;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  color: #885a7c;
+}
+.analysis-values {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.analysis-values div {
+  display: flex;
+  flex-direction: column;
+}
+.analysis-values strong {
+  font-size: 23px;
+}
+.analysis-values span {
+  font-size: 10px;
+  color: #806572;
+}
+#summary {
+  font-size: 11px;
+  margin-bottom: 13px;
+}
+.pipeline,
+.roadmap {
+  grid-column: 1/-1;
+}
+.flow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 20px 0;
+}
+.flow span {
+  padding: 12px 20px;
+  background: #f5e4ec;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.flow b {
+  color: #ba8aa9;
+}
+.pipeline p {
+  font-size: 11px;
+  color: #806572;
+}
+.roadmap-items {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  margin-top: 16px;
+}
+.roadmap-items strong {
+  font-size: 12px;
+}
+.roadmap-items p {
+  font-size: 11px;
+  color: #806572;
+}
+footer {
+  font-size: 10px;
+  margin: 20px 0;
+  text-align: center;
+}
+#presentation {
+  background: #885a7c;
+  color: white;
+  padding: 15px 20px;
+  border-radius: 13px;
+  margin-bottom: 18px;
+  align-items: center;
+  gap: 16px;
+}
+#presentation:not([hidden]) {
+  display: flex;
+}
+#step-copy {
+  flex: 1;
+  font-size: 12px;
+}
+.presenting .intro,
+.presenting .roadmap {
+  display: none;
+}
+.presenting main {
+  padding-top: 16px;
+}
+.presenting #scene {
+  height: 235px;
+}
+.presenting .card {
+  padding: 16px;
+}
+.presenting .charts canvas {
+  height: 100px;
+}
+.presenting .grid {
+  gap: 12px;
+}
+.presenting footer {
+  margin: 10px;
+}
+.presenting .note {
+  padding: 8px;
+}
+.presenting h3 {
+  margin: 8px 0;
+}
+.presenting .orientation {
+  min-height: 50px;
+  margin: 6px 0 12px;
+}
+@media (max-width: 1000px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .pipeline,
+  .roadmap {
+    grid-column: auto;
+  }
+  .flow {
+    flex-wrap: wrap;
+  }
+  .roadmap-items {
+    grid-template-columns: 1fr 1fr;
+  }
+  .intro .local {
+    display: none;
+  }
+  header {
+    padding: 0 18px;
+  }
+  header > div {
+    gap: 8px;
+  }
+  .fields {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+@media (min-width: 1200px) {
+  .presenting header {
+    height: 64px;
+  }
+  .presenting main {
+    padding: 12px 2%;
+  }
+  .presenting #presentation {
+    padding: 10px 16px;
+    margin-bottom: 10px;
+  }
+  .presenting .grid {
+    grid-template-columns: 1fr 1.05fr 1fr;
+    grid-template-areas: "hardware controls telemetry" "analysis controls pipeline";
+    gap: 10px;
+  }
+  .presenting .hardware {
+    grid-area: hardware;
+  }
+  .presenting .controls {
+    grid-area: controls;
+  }
+  .presenting .telemetry {
+    grid-area: telemetry;
+  }
+  .presenting .analysis {
+    grid-area: analysis;
+  }
+  .presenting .pipeline {
+    grid-area: pipeline;
+  }
+  .presenting .roadmap {
+    display: none;
+  }
+  .presenting #scene {
+    height: 170px;
+  }
+  .presenting .scene-tools span {
+    display: none;
+  }
+  .presenting .parts {
+    gap: 3px;
+  }
+  .presenting .parts button {
+    padding: 4px 7px;
+  }
+  .presenting #part-info {
+    font-size: 10px;
+    min-height: 28px;
+    margin: 8px 0;
+  }
+  .presenting .card {
+    padding: 14px;
+  }
+  .presenting .section-head {
+    margin-bottom: 10px;
+  }
+  .presenting .fields {
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin: 24px 0;
+  }
+  .presenting .controls .row {
+    gap: 6px;
+    margin: 20px 0;
+  }
+  .presenting .controls .device {
+    margin: 18px 0;
+  }
+  .presenting .recording {
+    display: block;
+  }
+  .presenting .recording span {
+    display: block;
+    margin-top: 8px;
+  }
+  .presenting .metrics {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .presenting .metrics strong {
+    font-size: 21px;
+  }
+  .presenting .charts {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    margin-top: 10px;
+  }
+  .presenting .charts canvas {
+    height: 68px;
+  }
+  .presenting h3 {
+    font-size: 22px;
+    margin: 8px 0;
+  }
+  .presenting .orientation {
+    margin: 6px 0;
+    gap: 18px;
+    min-height: 40px;
+  }
+  .presenting #motion-pod {
+    width: 35px;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 8px;
+  }
+  .presenting .analysis-values {
+    margin: 8px 0;
+  }
+  .presenting .analysis-values strong {
+    font-size: 19px;
+  }
+  .presenting .analysis-values span {
+    font-size: 9px;
+  }
+  .presenting .analysis .note {
+    font-size: 9px;
+  }
+  .presenting #summary {
+    font-size: 9px;
+    margin-bottom: 8px;
+  }
+  .presenting .flow {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px;
+    margin: 16px 0;
+  }
+  .presenting .flow span {
+    padding: 8px 10px;
+    font-size: 10px;
+  }
+  .presenting .pipeline p {
+    font-size: 10px;
+  }
+  .presenting footer {
+    margin: 8px 0;
+    font-size: 9px;
+  }
+}
+@media (min-width: 1200px) {
+  .presenting .controls .row {
+    margin: 12px 0;
+  }
+  .presenting .controls .fields {
+    margin: 16px 0;
+    gap: 12px;
+  }
+  .presenting .controls .device {
+    margin: 12px 0;
+  }
+}
+@media (min-width: 1200px) {
+  .presenting #scene {
+    height: 130px;
+  }
+  .presenting .charts canvas {
+    height: 58px;
+  }
+  .presenting .hardware .note {
+    font-size: 9px;
+  }
+  .presenting .analysis .orientation {
+    margin: 4px 0;
+  }
+  .presenting .analysis .analysis-values {
+    margin: 5px 0;
+  }
+}

@@ -28,8 +28,12 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      - run: pnpm lab:typecheck
+      - run: pnpm lab:test
+      - run: pnpm lab:build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:ui
+      - run: pnpm lab:test:ui
       - run: pnpm build
       - run: pnpm build:ios
   database:
