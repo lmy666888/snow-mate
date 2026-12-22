@@ -13,7 +13,7 @@ Release preparation on the candidate branch. Protected merge and annotated v1.1.
 - Add local persisted pass/like/undo, seeded reciprocal demo matching, match list/chat and block exclusion; no one-sided real match claim.
 - Prepare motion/session/features/report/calibration provenance contracts without an engine.
 - Establish CI, branch protection, PR standards and release/version governance.
-- Owner accepted the functional demo stage; independent GitHub review remains required. No production approval, physical iPhone test, real authentication or backend integration.
+- Owner accepted the functional demo stage; on 2026-12-22 the owner set required approvals to 0 and authorized the merge without independent GitHub review. No production approval, physical iPhone test, real authentication or backend integration.
 - Target app version is 1.1.0 and Settings explicitly labels it Demo Release Candidate. No merge/tag is claimed until remotely confirmed.
 
 ## [1.0.0] — 2026-11-23 · M1.0 UI Foundation Prototype

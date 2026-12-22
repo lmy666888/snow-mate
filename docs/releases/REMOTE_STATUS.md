@@ -8,8 +8,8 @@
 - Source-code CI: https://github.com/lmy666888/snow-mate/actions/runs/45131312960 (verify + database success).
 - Review artifacts are committed after the code SHA. The exact current artifact HEAD is resolved from Git/PR, not hardcoded into a self-referencing commit. Final owner handoff reports the independently confirmed current HEAD.
 - Local final check set: 11 unit, 9 UI, 29 SQL assertions, typecheck/lint, compatible deps, Expo Doctor 20/20, Web + iOS JS exports.
-- Main protection enforced: verify/database, strict up-to-date checks, one approval, admins included, no force-push/deletion, resolved conversations.
-- Owner accepted M1.1 as a Demo Release Candidate on 2026-11-23. Independent GitHub approval is still required; main has not advanced and no v1.1.0 tag/release is claimed. See M1.1_APPROVAL.md and M1.1_RELEASE_STATUS.md for the current conditional process.
+- Main protection enforced: verify/database, strict up-to-date checks, zero required approvals (owner changed 1 → 0 on 2026-12-22), admins included, no force-push/deletion, resolved conversations.
+- Owner accepted M1.1 as a Demo Release Candidate on 2026-11-23 and authorized merging PR #1 on 2026-12-22 once required checks pass. There was no independent GitHub review. Actual merge state is resolved from PR #1/main; v1.1.0 needs separate owner confirmation. See M1.1_APPROVAL.md and M1.1_RELEASE_STATUS.md.
 - No production deployment, visibility change, force-push or published-history rewrite. Native iPhone test unavailable.
 
 Independent confirmation commands:

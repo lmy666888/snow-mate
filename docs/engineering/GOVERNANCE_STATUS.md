@@ -1,4 +1,12 @@
-# Governance status — 2026-11-23
+# Governance status
+
+## Update 2026-12-22
+
+On explicit owner confirmation, required approving reviews on main changed from 1 to 0 because the owner is the only collaborator and cannot approve their own PR. Re-read through the GitHub API after the change: `verify` and `database` required, strict up-to-date checks, stale-review dismissal, admin enforcement and resolved conversations remain on; force-push and deletion remain disallowed. Consequence: a PR can merge without a second person reviewing it, so CI and owner authorization are the remaining gates. Restore the count to 1 when an independent reviewer is available.
+
+The section below is the 2026-11-23 record; its one-approval statements are superseded.
+
+## Record 2026-11-23
 
 M1.0 remotely confirmed at fda899348c0740242c67ad46307c1232b9fdd598, main and v1.0.0. Governance is an unmerged development change, carried into M1.1 integration.
 
