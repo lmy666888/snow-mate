@@ -22,7 +22,12 @@
     "lab:build": "pnpm --filter @snowmate/hardware-lab build",
     "lab:typecheck": "pnpm --filter @snowmate/hardware-lab typecheck",
     "lab:test": "pnpm --filter @snowmate/hardware-lab test",
-    "lab:test:ui": "playwright test -c apps/hardware-lab/playwright.config.ts"
+    "lab:test:ui": "playwright test -c apps/hardware-lab/playwright.config.ts",
+    "motion-log": "tsx tools/motion-log/src/cli.ts",
+    "motion-log:test": "pnpm --filter @snowmate/motion-log test",
+    "motion-log:typecheck": "pnpm --filter @snowmate/motion-log typecheck",
+    "firmware:test": "bash firmware/motion-pod/host/run.sh",
+    "firmware:build": "pio run -d firmware/motion-pod"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",

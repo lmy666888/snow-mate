@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@snowmate/motion-log": "workspace:*",
     "@snowmate/sensor-protocol": "workspace:*",
     "three": "0.180.0"
   },

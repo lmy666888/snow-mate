@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - tools/*
 nodeLinker: hoisted
 minimumReleaseAge: 1440
 allowBuilds:
