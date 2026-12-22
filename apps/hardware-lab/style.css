@@ -338,8 +338,20 @@ select {
   margin-bottom: 13px;
 }
 .pipeline,
+.import,
 .roadmap {
   grid-column: 1/-1;
+}
+.import .row {
+  align-items: end;
+}
+#import-report {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.imported #origin-badge {
+  background: #754a69;
+  color: white;
 }
 .flow {
   display: flex;
@@ -396,6 +408,7 @@ footer {
   font-size: 12px;
 }
 .presenting .intro,
+.presenting .import,
 .presenting .roadmap {
   display: none;
 }
@@ -432,6 +445,7 @@ footer {
     grid-template-columns: 1fr;
   }
   .pipeline,
+  .import,
   .roadmap {
     grid-column: auto;
   }

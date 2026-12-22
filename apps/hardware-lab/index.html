@@ -13,7 +13,7 @@
         ><span class="divider">/</span> HARDWARE LAB <small>V0.1</small>
       </div>
       <div class="header-actions">
-        <strong class="badge">● SIMULATED DATA</strong
+        <strong id="origin-badge" class="badge">● SIMULATED DATA</strong
         ><button id="present">Presentation mode</button>
       </div>
     </header>
@@ -76,8 +76,10 @@
           <div class="device">
             <span class="pod-icon">◈</span>
             <div>
-              <strong>SIM-POD-01</strong>
-              <p>SimulatedSensorProvider · BLE proposed only</p>
+              <strong id="device-name">SIM-POD-01</strong>
+              <p id="device-kind">
+                SimulatedSensorProvider · BLE proposed only
+              </p>
             </div>
           </div>
           <div class="row">
@@ -183,7 +185,7 @@
             </div>
             <div>
               <small>Battery model</small><strong id="battery">—</strong
-              ><span>Simulated, not measured</span>
+              ><span id="battery-note">Simulated, not measured</span>
             </div>
           </div>
           <div class="charts">
@@ -246,32 +248,59 @@
             <span id="flow-state">IDLE</span>
           </div>
           <div class="flow">
-            <span>Virtual IMU</span><b>→</b><span>Packet</span><b>→</b
-            ><span>Validate</span><b>→</b><span>Buffer</span><b>→</b
+            <span id="source-step">Virtual IMU</span><b>→</b><span>Packet</span
+            ><b>→</b><span>Validate</span><b>→</b><span>Buffer</span><b>→</b
             ><span>Features</span><b>→</b><span>Rules</span><b>→</b
             ><span>Dashboard</span>
           </div>
           <p>
-            Implemented in this browser. Proposed: physical pod → BLE adapter →
-            same validation and analysis boundary. Cloud processing is not
+            Implemented in this browser. Bench pod → microSD → file import uses
+            the same validation and analysis. BLE and cloud processing are not
             implemented.
           </p>
         </section>
+        <section class="card import">
+          <div class="section-head">
+            <h2>06 / Pod recording</h2>
+            <span class="local">STAYS IN THIS BROWSER</span>
+          </div>
+          <div class="row">
+            <label
+              >Import pod log (.SMB)<input
+                id="import"
+                type="file"
+                accept=".smb,.SMB" /></label
+            ><label
+              >Replay speed<select id="import-speed">
+                <option value="1">1×</option>
+                <option value="4">4×</option>
+                <option value="16">16×</option>
+              </select></label
+            ><button id="import-replay" disabled>Replay import</button
+            ><button id="import-close" disabled>Close import</button>
+          </div>
+          <p id="import-report">No file imported.</p>
+          <div class="note">
+            Imported values are uncalibrated and unverified. Axes are the
+            sensor's own: roll and pitch match the labels only if sensor X
+            points forward and Z up. No toe or heel edge is shown.
+          </div>
+        </section>
         <section class="card roadmap">
-          <h2>06 / Integration roadmap</h2>
+          <h2>07 / Integration roadmap</h2>
           <div class="roadmap-items">
             <div>
               <strong>01 · Implemented</strong>
               <p>
                 Seeded virtual IMU, typed schema, bounded processing, recording,
-                replay, local exports.
+                replay, local exports, pod log import. Bench firmware compiles.
               </p>
             </div>
             <div>
               <strong>02 · Proposed</strong>
               <p>
-                ESP32-S3 + BMI270 bench prototype, firmware clock, BLE
-                fragmentation, iPhone transport adapter.
+                Bench measurements with XIAO nRF52840 Sense + ICM-45686, then
+                BLE transport and iPhone adapter.
               </p>
             </div>
             <div>

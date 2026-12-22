@@ -1,4 +1,8 @@
-import type { NodePlacement, RidingStance } from "@snowmate/sensor-protocol";
+import type {
+  DataOrigin,
+  NodePlacement,
+  RidingStance,
+} from "@snowmate/sensor-protocol";
 import {
   AttitudeEstimator,
   attitudeLimitations,
@@ -54,6 +58,19 @@ export interface TelemetryPacket {
     accuracyM: number;
   };
 }
+/** A sample imported from a pod log. A separate type and schema, so measured
+ * and simulated packets can never stand in for each other. */
+export interface RecordedPacket {
+  schema: "snowmate.lab-recorded/0.1";
+  origin: Exclude<DataOrigin, "real_verified">;
+  deviceId: string;
+  sessionId: string;
+  sequence: number;
+  timestampUs: number;
+  accelerationMps2: Vec3;
+  angularVelocityRadps: Vec3;
+}
+export type MotionPacket = TelemetryPacket | RecordedPacket;
 export interface SensorCalibration {
   status: "unvalidated";
   accelerationBiasMps2: Vec3;
@@ -216,6 +233,28 @@ const vector = (v: unknown): v is Vec3 =>
   Array.isArray(v) &&
   v.length === 3 &&
   [0, 1, 2].every((i) => typeof v[i] === "number" && Number.isFinite(v[i]));
+const validSample = (p: MotionPacket) =>
+  typeof p.deviceId === "string" &&
+  p.deviceId.length > 0 &&
+  typeof p.sessionId === "string" &&
+  p.sessionId.length > 0 &&
+  Number.isSafeInteger(p.sequence) &&
+  p.sequence >= 0 &&
+  Number.isSafeInteger(p.timestampUs) &&
+  p.timestampUs >= 0 &&
+  vector(p.accelerationMps2) &&
+  vector(p.angularVelocityRadps);
+export function validateRecordedPacket(
+  value: unknown,
+): value is RecordedPacket {
+  if (!value || typeof value !== "object") return false;
+  const p = value as RecordedPacket;
+  return (
+    p.schema === "snowmate.lab-recorded/0.1" &&
+    (p.origin === "real_unverified" || p.origin === "synthetic") &&
+    validSample(p)
+  );
+}
 export function validatePacket(value: unknown): value is TelemetryPacket {
   if (!value || typeof value !== "object") return false;
   const p = value as TelemetryPacket;
@@ -223,16 +262,7 @@ export function validatePacket(value: unknown): value is TelemetryPacket {
   return (
     p.schema === "snowmate.lab/0.2" &&
     p.origin === "simulated" &&
-    typeof p.deviceId === "string" &&
-    p.deviceId.length > 0 &&
-    typeof p.sessionId === "string" &&
-    p.sessionId.length > 0 &&
-    Number.isSafeInteger(p.sequence) &&
-    p.sequence >= 0 &&
-    Number.isSafeInteger(p.timestampUs) &&
-    p.timestampUs >= 0 &&
-    vector(p.accelerationMps2) &&
-    vector(p.angularVelocityRadps) &&
+    validSample(p) &&
     Number.isFinite(p.batteryPercent) &&
     p.batteryPercent >= 0 &&
     p.batteryPercent <= 100 &&
@@ -281,12 +311,12 @@ export function edgeFor(
   return rollDeg > 0 === (stance === "Regular") ? "toe" : "heel";
 }
 export class Pipeline {
-  buffer: TelemetryPacket[] = [];
+  buffer: MotionPacket[] = [];
   received = 0;
   missing = 0;
   rejected = 0;
   turns = 0;
-  private last?: TelemetryPacket;
+  private last?: MotionPacket;
   private turn = "";
   private yaw = 0;
   private attitude = new AttitudeEstimator();
@@ -315,12 +345,15 @@ export class Pipeline {
     public hz: number,
     public sessionId: string,
     public stance: Stance | null = null,
+    /** Only packets of this origin are accepted. */
+    public origin: MotionPacket["origin"] = "simulated",
   ) {
     this.clock = new SampleClock(hz);
   }
   accept(value: unknown) {
     if (
-      !validatePacket(value) ||
+      !(validatePacket(value) || validateRecordedPacket(value)) ||
+      value.origin !== this.origin ||
       value.sessionId !== this.sessionId ||
       (this.last && value.deviceId !== this.last.deviceId) ||
       !this.clock.accepts(value.sequence, value.timestampUs)
@@ -338,11 +371,11 @@ export class Pipeline {
       p.accelerationMps2,
       p.angularVelocityRadps,
       dt,
-      p.speed?.forwardMps,
+      "speed" in p ? p.speed?.forwardMps : undefined,
     );
     const up = this.attitude.up;
     // Rotation about vertical once attitude is known, otherwise about sensor Z.
-    const turnRate = (q: TelemetryPacket) => {
+    const turnRate = (q: MotionPacket) => {
       const w = this.attitude.corrected(q.angularVelocityRadps);
       return up ? w[0] * up[0] + w[1] * up[1] + w[2] * up[2] : w[2];
     };
@@ -359,7 +392,7 @@ export class Pipeline {
     )
       first--;
     const window = this.buffer.slice(first);
-    const average = (value: (q: TelemetryPacket) => number) =>
+    const average = (value: (q: MotionPacket) => number) =>
       window.reduce((s, q) => s + value(q), 0) / window.length;
     const ax = average((q) => q.accelerationMps2[0]),
       ay = average((q) => q.accelerationMps2[1]),
@@ -416,7 +449,7 @@ export class Pipeline {
       timing: this.timing,
       turns: this.turns,
       durationSeconds: (this.last?.timestampUs ?? 0) / 1e6,
-      origin: "simulated",
+      origin: this.origin,
       algorithm: "lab-rules/0.2",
       validated: false,
       attitudeMode: this.result.attitudeMode,
