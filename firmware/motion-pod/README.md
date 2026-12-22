@@ -21,6 +21,12 @@ Seeed publishes a PlatformIO platform with this exact board, and TDK's driver is
 - A failed write is retried five times at the same position. After that, recording stops and the red LED blinks.
 - Still-calibration values go into the header. Logged samples are raw and uncorrected.
 
+- Sample timing and gap detection live in `lib/motion_core/fifo_timeline.h`, so the host tests run the same loop as the firmware. Unreadable frames are counted one by one; only a full FIFO uses the MCU clock to measure a loss.
+
+## Known limitations
+
+- It is not known whether a failed read always consumes one FIFO frame. TDK's SPI code never reports a transfer error, so a bad frame is only recognized by its header, and the datasheet does not describe interrupted reads. The firmware assumes one frame is consumed. If not, seven or more failed reads in a row can add a false 65.5 ms gap (about 13 samples).
+
 ## Notes
 
 - TDK's driver attaches INT1 with mode `HIGH`, which this Arduino core ignores without an error. The firmware attaches it again with `RISING`.

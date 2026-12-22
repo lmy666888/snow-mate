@@ -10,8 +10,8 @@
 
 #include "block_ring.h"
 #include "calibration.h"
+#include "fifo_timeline.h"
 #include "log_format.h"
-#include "sample_clock.h"
 
 using namespace motion;
 
@@ -25,8 +25,6 @@ constexpr uint32_t kPeriodUs = 1000000 / kHz;
 constexpr uint32_t kSpiHz = 8000000;  // maximum of this core's SPI peripheral
 constexpr uint8_t kWatermark = 10;    // 50 ms
 constexpr uint16_t kCalibrationSamples = 2 * kHz;
-// 8 KB / 16-byte frames = 512. Treat slightly less as full: that is harmless.
-constexpr uint16_t kFifoCapacity = 512, kFifoNearlyFull = 500;
 // Header of a 16-byte frame, bits 7-3: accel, gyro and timestamp present
 // (DS-000577 section 6.2). A loose wire reads as 0x00 or 0xFF instead.
 constexpr uint8_t kFrameHeaderMask = 0xF8, kFrameHeader = 0x68;
@@ -110,7 +108,7 @@ Imu imu(SPI, kPinImuCs, kSpiHz);
 // ---------------------------------------------------------------- sampler
 
 BlockWriter writer;
-SampleClock sampleClock(kHz);
+FifoTimeline timeline(kHz);
 RawSample window[kCalibrationSamples];
 uint64_t windowTimes[kCalibrationSamples];
 uint16_t windowCount;
@@ -118,20 +116,16 @@ uint8_t* open;  // sample block being filled, owned by the sampler
 Totals totals;
 uint32_t reportedSdErrors, reportedSdRecoveries, reportedImuErrors,
     reportedInterrupts;
-uint32_t anchorSequence;
-uint64_t anchorMcu;
-bool gapPending;
-uint64_t gapMcuUs;
 
 void beginWindow() {
   windowCount = 0;
-  gapPending = false;
-  sampleClock.reset();
+  timeline.reset();
 }
 
 void commitSamples() {
   if (!open) return;
-  writer.finishSamples(open, anchorSequence, anchorMcu);
+  writer.finishSamples(open, timeline.anchorSequence(),
+                       timeline.anchorMcuUs());
   ring.commit();
   open = nullptr;
 }
@@ -140,14 +134,18 @@ void logEvent(EventCode code, uint32_t value) {
   commitSamples();
   uint8_t* block = ring.writable();
   if (!block) return;  // totals still carry the count
-  writer.event(block, code, sampleClock.last().sequence, mcuUs(), value);
+  writer.event(block, code, timeline.last().sequence, mcuUs(), value);
   ring.commit();
 }
 
 void logSample(uint32_t sequence, uint64_t timeUs, const RawSample& sample) {
   if (!open) {
     open = ring.writable();
-    if (!open) return;  // unreachable: drain() reserves space first
+    if (!open) {
+      // drain() reserves space, but many separate bad frames can use it up.
+      totals.missing++;
+      return;
+    }
     writer.startSamples(open, sequence);
   }
   totals.samples++;
@@ -175,11 +173,7 @@ void beginRecording(const CalibrationResult& calibration) {
   state = State::kRecording;
 }
 
-void handleFrame(const inv_imu_fifo_data_t& frame) {
-  SampleTime t = gapPending
-                     ? sampleClock.nextAfterGap(frame.byte_16.timestamp, gapMcuUs)
-                     : sampleClock.next(frame.byte_16.timestamp);
-  gapPending = false;
+void handleFrame(const inv_imu_fifo_data_t& frame, const SampleTime& t) {
   RawSample s;
   bool valid = true;
   for (int i = 0; i < 3; i++) {
@@ -222,7 +216,7 @@ void handleFrame(const inv_imu_fifo_data_t& frame) {
   missing = totals.missing;
 }
 
-// Returns the number of frames read.
+// Returns the number of good frames read.
 uint16_t drain() {
   BusLock lock;
   uint16_t count = 0;
@@ -237,26 +231,19 @@ uint16_t drain() {
   if (state == State::kRecording &&
       ring.space() < count / kRecordsPerBlock + 8)
     return count;
-  for (uint16_t i = 0; i < count; i++) {
-    inv_imu_fifo_data_t frame;
-    if (imu.getDataFromFifo(frame) ||
-        (frame.header.Byte & kFrameHeaderMask) != kFrameHeader) {
-      totals.imuErrors++;
-      gapPending = true;
-      gapMcuUs = mcuUs();
-      return i;
-    }
-    handleFrame(frame);
-  }
-  if (count >= kFifoNearlyFull) {
-    gapPending = true;
-    gapMcuUs = now;
-  } else if (count) {
-    sampleClock.align(now);
-    anchorSequence = sampleClock.last().sequence;
-    anchorMcu = now;
-  }
-  return count;
+  inv_imu_fifo_data_t frame;
+  return timeline.drain(
+      count, now,
+      [&frame](uint16_t& counter) {
+        if (imu.getDataFromFifo(frame) ||
+            (frame.header.Byte & kFrameHeaderMask) != kFrameHeader) {
+          totals.imuErrors++;
+          return false;
+        }
+        counter = frame.byte_16.timestamp;
+        return true;
+      },
+      [&frame](const SampleTime& t) { handleFrame(frame, t); });
 }
 
 void reportCounters() {

@@ -4,11 +4,14 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <deque>
+#include <set>
 #include <string>
 #include <vector>
 
 #include "block_ring.h"
 #include "calibration.h"
+#include "fifo_timeline.h"
 #include "log_format.h"
 #include "sample_clock.h"
 
@@ -65,6 +68,149 @@ static void testClock() {
     CHECK(r.lost == lost);
     CHECK(r.timeUs == n * 5000ull);
   }
+}
+
+// A stop-on-full FIFO in front of the firmware's own drain loop. Sample k is
+// taken at IMU time k * imuUs, by an MCU that sees mcuUs between samples.
+struct Rig {
+  FifoTimeline timeline{200};
+  uint32_t imuUs, mcuUs;
+  uint32_t next = 0, first = 0;  // next sample; sample with sequence 0
+  uint32_t resetAt = 0;          // restart after this sample, as calibration does
+  uint32_t reported = 0, wrong = 0;
+  int64_t errorUs = 0;  // of the newest good sample
+  std::deque<uint32_t> fifo;
+  std::set<uint32_t> bad;
+
+  explicit Rig(uint32_t imu = 5000, uint32_t mcu = 5000)
+      : imuUs(imu), mcuUs(mcu) {}
+  void produce(uint32_t n) {
+    for (; n; n--, next++)
+      if (fifo.size() < kFifoCapacity) fifo.push_back(next);
+  }
+  uint16_t drain() {
+    uint32_t k = 0;
+    return timeline.drain(
+        static_cast<uint16_t>(fifo.size()), 1000000 + uint64_t(next) * mcuUs,
+        [&](uint16_t& counter) {
+          k = fifo.front();
+          fifo.pop_front();
+          counter = static_cast<uint16_t>(uint64_t(k) * imuUs + 12345);
+          return bad.count(k) == 0;
+        },
+        [&](const SampleTime& t) {
+          reported += t.lost;
+          errorUs = int64_t(t.timeUs) - int64_t(uint64_t(k - first) * imuUs);
+          if (t.sequence != k - first || errorUs) wrong++;
+          if (resetAt && k == resetAt) {
+            timeline.reset();
+            first = k + 1;
+          }
+        });
+  }
+  void run(uint32_t samples) {
+    for (uint32_t i = 0; i < samples; i += 10) {
+      produce(10);
+      drain();
+    }
+  }
+  void spoil(uint32_t from, uint32_t n) {
+    for (uint32_t i = 0; i < n; i++) bad.insert(from + i);
+  }
+  void expect(const char* what, uint32_t lost) {
+    if (reported == lost && !wrong) return;
+    printf("FAIL %s: lost %u, reported %u, time error %+lld us\n", what, lost,
+           reported, static_cast<long long>(errorUs));
+    failures++;
+  }
+};
+
+static void testBadFrames() {
+  char name[96];
+  // IMU counter period and MCU period: equal, and 1% apart either way.
+  const uint32_t clocks[][2] = {{5000, 5000}, {5000, 5050}, {5035, 4985}};
+  for (auto& c : clocks) {
+    for (uint32_t at : {0, 2, 9}) {
+      Rig rig(c[0], c[1]);
+      rig.run(2000);
+      rig.spoil(rig.next + at, 1);
+      rig.run(100);
+      snprintf(name, sizeof name, "batch of 10, bad frame %u (%u/%u us)", at,
+               c[0], c[1]);
+      rig.expect(name, 1);
+    }
+    for (uint32_t n : {1, 12, 13, 14, 40, 200}) {
+      Rig backlog(c[0], c[1]);
+      backlog.run(2000);
+      backlog.spoil(backlog.next + 20, n);
+      backlog.produce(300);
+      while (backlog.fifo.size()) backlog.drain();
+      backlog.run(100);
+      snprintf(name, sizeof name, "backlog of 300, %u bad from 20 (%u/%u us)",
+               n, c[0], c[1]);
+      backlog.expect(name, n);
+
+      Rig batches(c[0], c[1]);
+      batches.run(2000);
+      batches.spoil(batches.next + 5, n);
+      batches.run(400);
+      snprintf(name, sizeof name, "batches of 10, %u bad in a row (%u/%u us)",
+               n, c[0], c[1]);
+      batches.expect(name, n);
+    }
+  }
+}
+
+static void testFullFifoWithBadFrames() {
+  // Bad frames before, at and after the real gap. The gap follows the 512
+  // frames that were waiting; offsets from 512 + lost are after it.
+  struct Case {
+    const char* what;
+    uint32_t at, n;
+  };
+  const uint32_t lost = 300;
+  const Case cases[] = {{"first old frame", 0, 1},
+                        {"middle", 100, 1},
+                        {"40 in the middle", 100, 40},
+                        {"last old frame", 511, 1},
+                        {"last 14 old frames", 498, 14},
+                        {"first frame after the gap", 512 + lost, 1},
+                        {"first 13 after the gap", 512 + lost, 13}};
+  for (uint32_t mcuUs : {5000u, 5050u, 4950u})
+    for (const Case& c : cases) {
+      Rig rig(5000, mcuUs);
+      rig.run(2000);
+      rig.spoil(rig.next + c.at, c.n);
+      rig.produce(512 + lost);
+      while (rig.fifo.size()) rig.drain();
+      rig.run(200);
+      char name[96];
+      snprintf(name, sizeof name, "full FIFO, bad: %s (MCU %u us)", c.what,
+               mcuUs);
+      rig.expect(name, lost + c.n);
+    }
+}
+
+static void testResetAtEndOfDrain() {
+  for (uint32_t seconds : {10, 60}) {
+    Rig rig;
+    rig.resetAt = 399;  // last frame of a batch, like a rejected 2 s window
+    rig.run(400);
+    rig.run(seconds * 200);
+    rig.produce(512 + 300);
+    rig.drain();
+    rig.run(200);
+    char name[96];
+    snprintf(name, sizeof name, "reset, %u s, then full FIFO", seconds);
+    rig.expect(name, 300);
+  }
+  SampleClock clock(200);
+  for (uint32_t i = 0; i < 400; i++)
+    clock.next(static_cast<uint16_t>(i * 5000));
+  clock.reset(77);
+  CHECK(clock.last().sequence == 0);
+  CHECK(clock.last().timeUs == 77);
+  CHECK(clock.last().lost == 0);
 }
 
 static void testCalibration() {
@@ -194,6 +340,9 @@ static void save(const std::string& dir, const char* name,
 int main(int argc, char** argv) {
   testFormat();
   testClock();
+  testBadFrames();
+  testFullFifoWithBadFrames();
+  testResetAtEndOfDrain();
   testCalibration();
   testRing();
   if (argc > 1) {

@@ -18,27 +18,36 @@ class SampleClock {
   void reset(uint64_t startUs = 0) {
     started_ = aligned_ = false;
     start_ = startUs;
+    last_ = {0, startUs, 0};
   }
   // Sample directly after the previous one in an unbroken FIFO stream.
   SampleTime next(uint16_t counter) {
     return advance(counter, static_cast<uint16_t>(counter - counter_));
+  }
+  // Sample after `skipped` unreadable ones in an unbroken FIFO stream. Their
+  // number says how long the counter was not seen; the MCU time does not,
+  // because older samples may still be waiting in the FIFO.
+  SampleTime nextAfterSkipped(uint16_t counter, uint32_t skipped) {
+    const uint64_t delta = static_cast<uint16_t>(counter - counter_);
+    return advance(counter, unwrap(delta, (skipped + 1) * measuredPeriod()));
   }
   // First sample after the FIFO may have been full. mcuUs: MCU time at which
   // the FIFO had room again. Must be accurate to half a wrap (32 ms).
   SampleTime nextAfterGap(uint16_t counter, uint64_t mcuUs) {
     uint64_t delta = static_cast<uint16_t>(counter - counter_);
     if (started_ && aligned_) {
+      // Signed: after a full FIFO the last sample is newer than the alignment.
       const double expected =
-          static_cast<double>(alignedUs_ - last_.timeUs) +
+          static_cast<double>(static_cast<int64_t>(alignedUs_ - last_.timeUs)) +
           static_cast<double>(static_cast<int64_t>(mcuUs - alignedMcuUs_)) *
               rate();
-      const double wraps = (expected - static_cast<double>(delta)) / 65536.0;
-      if (wraps > 0.5) delta += static_cast<uint64_t>(wraps + 0.5) * 65536u;
+      delta = unwrap(delta, expected);
     }
     return advance(counter, delta);
   }
   // Call after a drain that emptied a FIFO that was not full.
   void align(uint64_t mcuUs) {
+    if (!started_) return;  // reset since the last sample: nothing to pair
     if (!aligned_) {
       firstUs_ = last_.timeUs;
       firstMcuUs_ = mcuUs;
@@ -47,9 +56,16 @@ class SampleClock {
     alignedUs_ = last_.timeUs;
     alignedMcuUs_ = mcuUs;
   }
+  bool started() const { return started_; }
   const SampleTime& last() const { return last_; }
 
  private:
+  // Adds the whole counter wraps that bring delta closest to expected.
+  static uint64_t unwrap(uint64_t delta, double expected) {
+    const double wraps = (expected - static_cast<double>(delta)) / 65536.0;
+    return wraps > 0.5 ? delta + static_cast<uint64_t>(wraps + 0.5) * 65536u
+                       : delta;
+  }
   SampleTime advance(uint16_t counter, uint64_t delta) {
     if (!started_) {
       started_ = true;
