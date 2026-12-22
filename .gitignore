@@ -21,3 +21,10 @@ coverage/
 *.mobileprovision
 apps/mobile/src/generated/build.json
 .pio/
+# Real recordings, videos, rider details and labels. Never commit them.
+/data/
+*.[sS][mM][bB]
+!/tools/motion-log/tests/fixtures/*.smb
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.[mM]4[vV]
