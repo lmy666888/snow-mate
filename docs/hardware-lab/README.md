@@ -6,6 +6,8 @@
 
 **Bench prototype, M1.2:** `06 / Pod recording` imports `.SMB` files from the [bench pod](BENCH_GUIDE.md) and replays them at 1×, 4× or 16×. While a file is open the badge reads `REAL · UNVERIFIED` and the simulator controls and lab exports are disabled; use `pnpm motion-log export` for protocol data. Generated test files read `SYNTHETIC TEST FILE`. Angles use the sensor's own axes, and no edge is shown. See the [log format](MOTION_LOG_FORMAT.md).
 
+**Ride annotation, M1.2:** `/lab/annotate` aligns a pod log with a phone video and labels it, entirely in the browser. See the [ride dataset](RIDE_DATASET.md) (Chinese).
+
 ## Run locally
 
 Use the actual checkout `/Users/mingyi/Projects/snowmate` (the former Documents/ChatGPT path does not exist).
