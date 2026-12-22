@@ -628,3 +628,19 @@ footer {
     margin: 5px 0;
   }
 }
+/* Leave vertical slack at 1600x900 so wider system fonts do not cause scrolling. */
+@media (min-width: 1200px) {
+  .presenting .card {
+    padding: 12px 14px;
+    line-height: 1.35;
+  }
+  .presenting .section-head {
+    margin-bottom: 6px;
+  }
+  .presenting #scene {
+    height: 112px;
+  }
+  .presenting .flow {
+    margin: 10px 0;
+  }
+}

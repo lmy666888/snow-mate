@@ -378,10 +378,12 @@ button("present", () => {
   el("presentation").hidden = false;
   step = 0;
   showStep();
+  update();
 });
 button("exit-present", () => {
   document.body.classList.remove("presenting");
   el("presentation").hidden = true;
+  update();
 });
 button("next-step", () => {
   step = (step + 1) % steps.length;
