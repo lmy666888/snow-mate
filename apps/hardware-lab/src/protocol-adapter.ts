@@ -7,8 +7,14 @@ import {
   type Vector3,
 } from "@snowmate/sensor-protocol";
 import {
+  accelerationAt,
+  angularVelocityAt,
+  type ParsedLog,
+} from "@snowmate/motion-log";
+import {
   Pipeline,
   type MotionSession as LabRecording,
+  type RecordedPacket,
   type TelemetryPacket,
   type Vec3,
 } from "./engine";
@@ -45,6 +51,20 @@ export function fromProtocolSample(
     angularVelocityRadps: fromVector(s.angularVelocity),
     batteryPercent: context.batteryPercent,
     connection: "connected",
+  };
+}
+/** Pod log sample for replay. Time starts at the first recorded sample. */
+export function toRecordedPacket(log: ParsedLog, i: number): RecordedPacket {
+  const { deviceId, sessionId, origin } = log.header;
+  return {
+    schema: "snowmate.lab-recorded/0.1",
+    origin,
+    deviceId,
+    sessionId,
+    sequence: log.sequence[i],
+    timestampUs: log.timestampUs[i] - log.timestampUs[0],
+    accelerationMps2: accelerationAt(log, i),
+    angularVelocityRadps: angularVelocityAt(log, i),
   };
 }
 export function toProtocolSession(

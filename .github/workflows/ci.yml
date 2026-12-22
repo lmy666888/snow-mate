@@ -28,6 +28,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      - run: pnpm motion-log:typecheck
+      - run: pnpm motion-log:test
       - run: pnpm lab:typecheck
       - run: pnpm lab:test
       - run: pnpm lab:build
@@ -36,6 +38,23 @@ jobs:
       - run: pnpm lab:test:ui
       - run: pnpm build
       - run: pnpm build:ios
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test portable firmware code and parser fixtures
+        run: bash firmware/motion-pod/host/run.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ runner.os }}-${{ hashFiles('firmware/motion-pod/platformio.ini') }}
+      - run: pip install platformio==6.2.0
+      - name: Compile firmware
+        run: pio run -d firmware/motion-pod
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 5

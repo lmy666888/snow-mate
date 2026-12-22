@@ -8,7 +8,7 @@ M1.1 提供双语、地区偏好、七步本地身份、照片管理、40 人虚
 
 ## Hardware Lab V0.1（独立软件模拟）
 
-桌面硬件原型位于 `apps/hardware-lab`，运行 `pnpm lab` 后访问 [本地 Hardware Lab](http://127.0.0.1:4174/lab/hardware)。包含交互式 3D 概念、传感器时序模拟、验证与规则分析、录制/回放、JSON/CSV 导出和英文演示模式。沿用淡粉色与花体品牌。硬件、BLE 和分析准确性均未实物验证；不代表 M1.2 已发布。完整说明见 [Hardware Lab 文档](docs/hardware-lab/README.md)。
+桌面硬件原型位于 `apps/hardware-lab`，运行 `pnpm lab` 后访问 [本地 Hardware Lab](http://127.0.0.1:4174/lab/hardware)。包含交互式 3D 概念、传感器时序模拟、验证与规则分析、录制/回放、JSON/CSV 导出和英文演示模式。沿用淡粉色与花体品牌。硬件、BLE 和分析准确性均未实物验证；不代表 M1.2 已发布。M1.2 的桌面传感器原型见 [新手指南](docs/hardware-lab/BENCH_GUIDE.md)，固件尚未在真机运行。完整说明见 [Hardware Lab 文档](docs/hardware-lab/README.md)。
 
 ## 启动
 

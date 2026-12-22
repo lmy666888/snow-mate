@@ -11,8 +11,14 @@ Milestones and SemVer are separate identifiers. A published tag is immutable.
 - Measured sampling rate, jitter and clock deviation for sensor streams.
 - Sensor protocol 2.0.0: multi-node sessions, each node with its own placement, sequence and clock. Lab data converts through an explicit adapter.
 
+- M1.2 bench prototype: firmware for XIAO nRF52840 Sense and ICM-45686 that logs 200 Hz raw samples to microSD. It compiles but has not run on hardware.
+- `tools/motion-log`: parses and checks pod logs, reports quality and exports `real_unverified` protocol sessions.
+- Hardware Lab imports pod logs, labelled `REAL · UNVERIFIED`.
+- Chinese bench guide with wiring, checks and an empty measurement checklist.
+
 ### Changed
 
+- Planned hardware is now XIAO nRF52840 Sense and ICM-45686 instead of ESP32-S3 and BMI270.
 - Lab schema 0.2 uses integer `timestampUs`. Lab 0.1 exports are not accepted.
 - `MotionSession` replaces its single-device fields with `nodes` and adds `stance`.
 - New `motion_sessions` rows default to protocol 2.0.0.
@@ -24,7 +30,7 @@ Milestones and SemVer are separate identifiers. A published tag is immutable.
 - Clients could not store their own `real_unverified` motion sessions. `real_verified` and origin changes remain denied.
 - CI and `test:db` apply every migration in filename order; `test:db` no longer needs `rg` or a preset locale.
 
-All motion results are simulated. No on-snow accuracy is established.
+All motion results are simulated. No bench measurement or on-snow accuracy is established.
 
 ## [1.1.0] — M1.1 Demo Release Candidate · owner accepted 2026-11-23
 

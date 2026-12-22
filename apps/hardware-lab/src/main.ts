@@ -8,7 +8,14 @@ import {
   type Scenario,
   type Stance,
 } from "./engine";
+import {
+  parseLog,
+  qualityReport,
+  type ParsedLog,
+  type QualityReport,
+} from "@snowmate/motion-log";
 import { mountModel } from "./model";
+import { toRecordedPacket } from "./protocol-adapter";
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const button = (id: string, fn: () => void) =>
@@ -24,6 +31,8 @@ let playback: Pipeline | null = null,
   replayIndex = 0,
   replaying = false,
   connected = false;
+/** A pod log replaces the simulation on screen until it is closed. */
+let imported: { log: ParsedLog; report: QualityReport } | null = null;
 let accumulator = 0,
   lastTime = performance.now(),
   lastPaint = 0,
@@ -61,8 +70,8 @@ const descriptions = [
   "Concept envelope: 46 × 32 × 16 mm. Preliminary, unvalidated geometry; not manufacturing-ready CAD.",
   "Adjustable boot / lower-leg strap. Retention, fit, comfort and release safety untested.",
   "Rechargeable Li-Po concept. Capacity, charging protection and cold-weather performance not selected or validated.",
-  "ESP32-S3 concept. Firmware, board layout, power budget and thermals not implemented.",
-  "BMI270 six-axis IMU concept. Placement and calibration require bench and on-snow validation.",
+  "Seeed XIAO nRF52840 Sense. Bench firmware logs to microSD; no wearable board, power budget or thermal design.",
+  "TDK ICM-45686 six-axis IMU at 200 Hz. Placement and calibration require bench and on-snow validation.",
   "BLE antenna region concept. Keep-out, body detuning and RF performance unvalidated.",
   "Charging interface concept. Connector, protection, sealing and ingress resistance unspecified.",
 ];
@@ -165,6 +174,96 @@ el<HTMLInputElement>("record").onchange = () => {
   lab.recording = el<HTMLInputElement>("record").checked;
   lab.event();
 };
+const importedPipeline = (log: ParsedLog) =>
+  new Pipeline(
+    log.header.nominalHz,
+    log.header.sessionId,
+    null,
+    log.header.origin,
+  );
+function showOrigin() {
+  const origin = imported?.log.header.origin;
+  text(
+    "origin-badge",
+    origin === "real_unverified"
+      ? "● REAL · UNVERIFIED"
+      : origin === "synthetic"
+        ? "● SYNTHETIC TEST FILE"
+        : "● SIMULATED DATA",
+  );
+  document.body.classList.toggle("imported", !!imported);
+  text("device-name", imported?.log.header.deviceId ?? "SIM-POD-01");
+  text(
+    "device-kind",
+    imported
+      ? `Imported file · firmware ${imported.log.header.firmwareVersion}`
+      : "SimulatedSensorProvider · BLE proposed only",
+  );
+  text("source-step", imported ? "Pod log file" : "Virtual IMU");
+}
+function describe(r: QualityReport) {
+  const damage = r.damage,
+    parts = [
+      `${r.durationSeconds.toFixed(1)} s`,
+      `${r.received} samples`,
+      `${r.missing} missing (${(r.missingFraction * 100).toFixed(3)} %)`,
+      r.measuredHz === null
+        ? "rate not measured (under 10 s)"
+        : `${r.measuredHz.toFixed(2)} Hz measured`,
+      r.endedNormally ? "ended normally" : "did not end normally",
+    ];
+  if (damage.corruptBlocks.length)
+    parts.push(`${damage.corruptBlocks.length} corrupt blocks skipped`);
+  if (damage.trailingBytes)
+    parts.push(`${damage.trailingBytes} trailing bytes ignored`);
+  if (r.still)
+    parts.push(
+      `still gyro bias ${r.still.gyroDps.mean.map((v) => v.toFixed(3)).join(" / ")} dps`,
+      `gravity ${r.still.gravityMps2.toFixed(3)} m/s²`,
+    );
+  return parts.join(" · ");
+}
+const MAX_IMPORT_BYTES = 128 * 1024 * 1024;
+const importInput = el<HTMLInputElement>("import");
+importInput.addEventListener("change", async () => {
+  const chosen = importInput.files?.[0];
+  importInput.value = "";
+  if (!chosen) return;
+  try {
+    if (chosen.size > MAX_IMPORT_BYTES) throw new Error("File exceeds 128 MB");
+    const log = parseLog(new Uint8Array(await chosen.arrayBuffer()));
+    if (!log.count) throw new Error("The recording has no samples");
+    lab.pause();
+    imported = { log, report: qualityReport(log) };
+    replaying = false;
+    replayIndex = 0;
+    playback = importedPipeline(log);
+    text("import-report", `${chosen.name} · ${describe(imported.report)}`);
+    status("Recording imported. Replay it, or close it to return.");
+  } catch (error) {
+    // Keep whatever was on screen; a bad file must not change its label.
+    status(`Import failed: ${(error as Error).message}.`);
+  }
+  showOrigin();
+  update();
+});
+button("import-close", () => {
+  imported = null;
+  stopReplay();
+  text("import-report", "No file imported.");
+  status("Recording closed. The simulation is shown again.");
+  showOrigin();
+  update();
+});
+button("import-replay", () => {
+  if (!imported) return;
+  playback = importedPipeline(imported.log);
+  replayIndex = 0;
+  replayTimeUs = 0;
+  replaying = true;
+  status("Replaying the imported recording through the analysis pipeline.");
+  update();
+});
 button("replay", () => {
   lab.pause();
   playback = lab.newPipeline();
@@ -249,7 +348,11 @@ function update() {
     has = !!latest;
   text(
     "connection",
-    replaying ? "REPLAY" : lab.provider.connection.state.toUpperCase(),
+    replaying
+      ? "REPLAY"
+      : imported
+        ? "FILE"
+        : lab.provider.connection.state.toUpperCase(),
   );
   text("clock", `${((latest?.timestampUs ?? 0) / 1e6).toFixed(2)} s`);
   text("accel", has ? r.accelerationMagnitude.toFixed(2) : "—");
@@ -265,7 +368,13 @@ function update() {
           "clock 0 ",
         ),
   );
-  text("battery", has ? `${latest.batteryPercent.toFixed(1)} %` : "—");
+  text(
+    "battery",
+    latest && "batteryPercent" in latest
+      ? `${latest.batteryPercent.toFixed(1)} %`
+      : "—",
+  );
+  text("battery-note", imported ? "Not recorded" : "Simulated, not measured");
   text("classification", r.classification);
   const degrees = (v: number | null) => (v === null ? "—" : `${v.toFixed(1)}°`);
   text(
@@ -285,7 +394,7 @@ function update() {
   text("duration", `${((latest?.timestampUs ?? 0) / 1e6).toFixed(1)} s`);
   text(
     "summary",
-    `${p.received} accepted packets · ${p.missing} missing · ${p.rejected} rejected · ${lab.session.ended ? "Ended session" : "Local preview"}. Turn entries use threshold rules, not validated skiing technique.`,
+    `${p.received} accepted packets · ${p.missing} missing · ${p.rejected} rejected · ${imported ? "Imported recording, sensor axes" : lab.session.ended ? "Ended session" : "Local preview"}. Turn entries use threshold rules, not validated skiing technique.`,
   );
   text("record-count", `${lab.session.packets.length} recorded`);
   text(
@@ -320,13 +429,46 @@ function update() {
   );
   for (const id of ["replay", "json", "csv"])
     disabled(id, lab.session.packets.length === 0);
+  if (imported)
+    for (const id of [
+      "connect",
+      "start",
+      "pause",
+      "finish",
+      "interrupt",
+      "recover",
+      "reset",
+      "replay",
+      "json",
+      "csv",
+    ])
+      disabled(id, true);
+  else disabled("reset", false);
+  disabled("import-replay", !imported);
+  disabled("import-close", !imported);
   chart("acc-chart", p, "accelerationMps2");
   chart("gyro-chart", p, "angularVelocityRadps");
 }
 function frame(now: number) {
   const dt = Math.min(now - lastTime, 250);
   lastTime = now;
-  if (replaying && playback) {
+  if (imported) {
+    accumulator = 0;
+    const { log } = imported;
+    if (replaying && playback) {
+      replayTimeUs +=
+        dt * 1000 * Number(el<HTMLSelectElement>("import-speed").value);
+      while (
+        replayIndex < log.count &&
+        log.timestampUs[replayIndex] - log.timestampUs[0] <= replayTimeUs
+      )
+        playback.accept(toRecordedPacket(log, replayIndex++));
+      if (replayIndex >= log.count) {
+        replaying = false;
+        status("Imported recording replayed to the end. Gaps preserved.");
+      }
+    }
+  } else if (replaying && playback) {
     replayTimeUs += dt * 1000;
     while (
       replayIndex < lab.session.packets.length &&

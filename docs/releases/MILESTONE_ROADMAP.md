@@ -4,8 +4,10 @@
 |---|---|---|---|
 | M1.0 | 1.0.0 | Pink UI foundation, documented contracts/schema | Baseline push approved and verified |
 | M1.1 | 1.1.0 | Identity/onboarding/photos, en/zh, manual regions, profile redesign, 40 fictional riders, persistent demo discovery, motion contracts | Development authorized; merge/tag/release require owner approval |
-| M1.2 | 1.2.0 | 100 Hz multi-node IMU simulator, analysis/research/export | Not authorized |
-| M1.3 | 1.3.0 | AI trips, verified pricing, community functionality | Not authorized |
+| M1.2 | 1.2.0 | Real sensor capture. First step: one bench node, IMU to microSD to PC parser to Hardware Lab replay | Development authorized by owner 2026-12-22; merge/tag/release require owner approval |
+| M1.3 | 1.3.0 | AI trips, verified pricing, community functionality | Paused by owner 2026-12-22 |
 | M2.0 | 2.0.0 | Supabase identity/storage/real matching/realtime/integrated device alpha | Not authorized |
+
+M1.2 previously meant a 100 Hz multi-node simulator. The owner replaced that scope on 2026-12-22. BLE, app integration, ML, HUD and a custom PCB are outside the first step. VERSION stays 1.1.0 until release.
 
 Milestones are product scope labels, not proof of SemVer production stability. No automatic next milestone.

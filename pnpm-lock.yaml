@@ -29,6 +29,9 @@ importers:
 
   apps/hardware-lab:
     dependencies:
+      '@snowmate/motion-log':
+        specifier: workspace:*
+        version: link:../../tools/motion-log
       '@snowmate/sensor-protocol':
         specifier: workspace:*
         version: link:../../packages/sensor-protocol
@@ -140,6 +143,16 @@ importers:
   packages/sensor-protocol: {}
 
   packages/shared-types: {}
+
+  tools/motion-log:
+    dependencies:
+      '@snowmate/sensor-protocol':
+        specifier: workspace:*
+        version: link:../../packages/sensor-protocol
+    devDependencies:
+      typescript:
+        specifier: ~5.9.2
+        version: 5.9.3
 
 packages:
 

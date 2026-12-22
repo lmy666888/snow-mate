@@ -1,6 +1,6 @@
 # Proposed BLE protocol contract — unimplemented
 
-No BLE adapter, firmware, GATT service, pairing or physical connection exists in V0.1. The browser connects only to a virtual provider. `FutureBleAdapter` is a typed integration boundary, not a functioning transport. UUIDs, security policy and wire encoding remain subject to firmware/iOS review and should not be treated as assigned production identifiers.
+The M1.2 bench firmware logs to microSD and has no BLE. No BLE adapter, GATT service, pairing or physical connection exists in V0.1. The browser connects only to a virtual provider. `FutureBleAdapter` is a typed integration boundary, not a functioning transport. UUIDs, security policy and wire encoding remain subject to firmware/iOS review and should not be treated as assigned production identifiers.
 
 ## Canonical telemetry v0.2
 
@@ -18,7 +18,7 @@ No BLE adapter, firmware, GATT service, pairing or physical connection exists in
 | speed (optional)     | simulated source, forward m/s             | Speed along the board nose; enables speed-aided roll       |
 | gps (optional)       | phone source, lat/lon degrees, accuracy m | Phone-side only; no virtual GPS currently generated        |
 
-Frame: +X forward, +Y left, +Z up. A future placement transform must explicitly map IMU axes into this convention. Raw BMI270 LSB or degrees/second cannot enter the pipeline as SI values without conversion. GPS needs its own acquisition timestamp and clock alignment in a successor schema before fusion; this optional preview field alone is insufficient for fusion.
+Frame: +X forward, +Y left, +Z up. A future placement transform must explicitly map IMU axes into this convention. Raw IMU LSB or degrees/second cannot enter the pipeline as SI values without conversion. GPS needs its own acquisition timestamp and clock alignment in a successor schema before fusion; this optional preview field alone is insufficient for fusion.
 
 ## Future transport design
 
