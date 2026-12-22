@@ -255,6 +255,16 @@ function update() {
   text("accel", has ? r.accelerationMagnitude.toFixed(2) : "—");
   text("gyro", has ? r.angularMagnitude.toFixed(3) : "—");
   text("quality", `${p.received} / ${p.missing} / ${p.rejected}`);
+  const timing = p.timing;
+  text(
+    "timing",
+    timing.measuredHz === null
+      ? "Sequence + timestamp validation"
+      : `${timing.measuredHz.toFixed(2)} Hz · jitter ${(timing.jitterRmsUs! / 1000).toFixed(1)} ms · clock ${timing.clockDeviationPpm!.toFixed(0)} ppm`.replace(
+          "clock -0 ",
+          "clock 0 ",
+        ),
+  );
   text("battery", has ? `${latest.batteryPercent.toFixed(1)} %` : "—");
   text("classification", r.classification);
   const degrees = (v: number | null) => (v === null ? "—" : `${v.toFixed(1)}°`);

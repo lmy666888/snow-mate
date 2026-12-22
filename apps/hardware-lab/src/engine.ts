@@ -4,6 +4,7 @@ import {
   type AttitudeMode,
   type AttitudeStatus,
 } from "./attitude";
+import { SampleClock } from "./timing";
 import { balancedCarve, GRAVITY_MPS2 } from "./turn-model";
 
 /** Lab-only schema. SI units; sensor frame +X forward, +Y left, +Z up.
@@ -303,29 +304,29 @@ export class Pipeline {
     turns: 0,
     windowSamples: 0,
   };
+  private clock: SampleClock;
+  get timing() {
+    return this.clock.quality();
+  }
   constructor(
     public hz: number,
     public sessionId: string,
     public stance: Stance | null = null,
-  ) {}
+  ) {
+    this.clock = new SampleClock(hz);
+  }
   accept(value: unknown) {
     if (
       !validatePacket(value) ||
       value.sessionId !== this.sessionId ||
-      (this.last &&
-        (value.deviceId !== this.last.deviceId ||
-          value.sequence <= this.last.sequence ||
-          value.timestampMs <= this.last.timestampMs))
+      (this.last && value.deviceId !== this.last.deviceId) ||
+      !this.clock.accepts(value.sequence, value.timestampMs * 1000)
     ) {
       this.rejected++;
       return false;
     }
     const p = value;
-    const expectedMs = (p.sequence * 1000) / this.hz;
-    if (Math.abs(p.timestampMs - expectedMs) > (1000 / this.hz) * 0.25) {
-      this.rejected++;
-      return false;
-    }
+    this.clock.add(p.sequence, p.timestampMs * 1000);
     this.missing += this.last
       ? p.sequence - this.last.sequence - 1
       : p.sequence;
@@ -411,6 +412,7 @@ export class Pipeline {
       received: this.received,
       missing: this.missing,
       rejected: this.rejected,
+      timing: this.timing,
       turns: this.turns,
       durationSeconds: (this.last?.timestampMs ?? 0) / 1000,
       origin: "simulated",
