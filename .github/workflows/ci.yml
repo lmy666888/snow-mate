@@ -25,11 +25,14 @@ jobs:
       - run: pnpm version:check
       - run: node scripts/extract-ui-text.cjs --check
       - run: node scripts/security-scan.mjs
+      - run: pnpm security:test
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm motion-log:typecheck
       - run: pnpm motion-log:test
+      - run: pnpm ride-dataset:typecheck
+      - run: pnpm ride-dataset:test
       - run: pnpm lab:typecheck
       - run: pnpm lab:test
       - run: pnpm lab:build
