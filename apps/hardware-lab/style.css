@@ -595,7 +595,7 @@ footer {
     font-size: 10px;
   }
   .presenting footer {
-    margin: 8px 0;
+    margin: 4px 0;
     font-size: 9px;
   }
 }
@@ -616,7 +616,7 @@ footer {
     height: 130px;
   }
   .presenting .charts canvas {
-    height: 58px;
+    height: 48px;
   }
   .presenting .hardware .note {
     font-size: 9px;

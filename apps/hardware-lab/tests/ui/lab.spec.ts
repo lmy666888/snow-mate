@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 test("3D concept, complete simulated session, recovery, export, replay and presentation", async ({
   page,
-}) => {
+}, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/lab/hardware");
@@ -71,12 +71,12 @@ test("3D concept, complete simulated session, recovery, export, replay and prese
     ),
   ).toBe(true);
   await page.screenshot({
-    path: "docs/hardware-lab/presentation.png",
+    path: testInfo.outputPath("presentation.png"),
     fullPage: true,
   });
   await page.getByRole("button", { name: "Exit", exact: true }).click();
   await page.screenshot({
-    path: "docs/hardware-lab/dashboard.png",
+    path: testInfo.outputPath("dashboard.png"),
     fullPage: true,
   });
   expect(errors).toEqual([]);
