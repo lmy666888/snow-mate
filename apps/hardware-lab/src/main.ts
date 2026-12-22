@@ -27,7 +27,7 @@ let playback: Pipeline | null = null,
 let accumulator = 0,
   lastTime = performance.now(),
   lastPaint = 0,
-  replayTime = 0;
+  replayTimeUs = 0;
 const scenarioSelect = el<HTMLSelectElement>("scenario");
 scenarios.forEach((s) => scenarioSelect.add(new Option(s, s)));
 scenarioSelect.addEventListener("change", () => {
@@ -169,7 +169,7 @@ button("replay", () => {
   lab.pause();
   playback = lab.newPipeline();
   replayIndex = 0;
-  replayTime = lab.session.packets[0].timestampMs;
+  replayTimeUs = lab.session.packets[0].timestampUs;
   replaying = true;
   status(
     "Replaying recorded packets through the same validation and analysis pipeline.",
@@ -225,15 +225,15 @@ function chart(
   ctx.moveTo(30, y(0));
   ctx.lineTo(w, y(0));
   ctx.stroke();
-  const end = values.at(-1)?.timestampMs ?? 0,
-    start = Math.max(0, end - 5000);
+  const end = values.at(-1)?.timestampUs ?? 0,
+    start = Math.max(0, end - 5_000_000);
   ["#885a7c", "#56867a", "#c08b44"].forEach((color, axis) => {
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     let previous = -1;
     values.forEach((p, i) => {
-      const x = 30 + ((p.timestampMs - start) / 5000) * (w - 35);
+      const x = 30 + ((p.timestampUs - start) / 5_000_000) * (w - 35);
       if (i === 0 || p.sequence !== previous + 1)
         ctx.moveTo(x, y(p[kind][axis]));
       else ctx.lineTo(x, y(p[kind][axis]));
@@ -251,7 +251,7 @@ function update() {
     "connection",
     replaying ? "REPLAY" : lab.provider.connection.state.toUpperCase(),
   );
-  text("clock", `${((latest?.timestampMs ?? 0) / 1000).toFixed(2)} s`);
+  text("clock", `${((latest?.timestampUs ?? 0) / 1e6).toFixed(2)} s`);
   text("accel", has ? r.accelerationMagnitude.toFixed(2) : "—");
   text("gyro", has ? r.angularMagnitude.toFixed(3) : "—");
   text("quality", `${p.received} / ${p.missing} / ${p.rejected}`);
@@ -282,7 +282,7 @@ function update() {
     `perspective(200px) rotateX(${r.pitchFromHorizontalDeg ?? 0}deg) rotateZ(${r.rollFromHorizontalDeg ?? 0}deg)`;
   text("turns", String(r.turns));
   text("window", String(r.windowSamples));
-  text("duration", `${((latest?.timestampMs ?? 0) / 1000).toFixed(1)} s`);
+  text("duration", `${((latest?.timestampUs ?? 0) / 1e6).toFixed(1)} s`);
   text(
     "summary",
     `${p.received} accepted packets · ${p.missing} missing · ${p.rejected} rejected · ${lab.session.ended ? "Ended session" : "Local preview"}. Turn entries use threshold rules, not validated skiing technique.`,
@@ -327,10 +327,10 @@ function frame(now: number) {
   const dt = Math.min(now - lastTime, 250);
   lastTime = now;
   if (replaying && playback) {
-    replayTime += dt;
+    replayTimeUs += dt * 1000;
     while (
       replayIndex < lab.session.packets.length &&
-      lab.session.packets[replayIndex].timestampMs <= replayTime
+      lab.session.packets[replayIndex].timestampUs <= replayTimeUs
     )
       playback.accept(lab.session.packets[replayIndex++]);
     if (replayIndex >= lab.session.packets.length) {

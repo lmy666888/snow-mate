@@ -1,3 +1,4 @@
+import type { NodePlacement, RidingStance } from "@snowmate/sensor-protocol";
 import {
   AttitudeEstimator,
   attitudeLimitations,
@@ -8,9 +9,10 @@ import { SampleClock } from "./timing";
 import { balancedCarve, GRAVITY_MPS2 } from "./turn-model";
 
 /** Lab-only schema. SI units; sensor frame +X forward, +Y left, +Z up.
- * Acceleration includes gravity. Timestamps are session-relative monotonic ms. */
+ * Acceleration includes gravity. Timestamps are session-relative monotonic
+ * integer microseconds. */
 export type Vec3 = [number, number, number];
-export type Stance = "Regular" | "Goofy";
+export type Stance = RidingStance;
 export type Edge = "toe" | "heel" | "flat";
 export type Scenario =
   | "Stationary"
@@ -33,12 +35,12 @@ export interface DeviceConnection {
   transport: "simulation" | "ble-proposed";
 }
 export interface TelemetryPacket {
-  schema: "snowmate.lab/0.1";
+  schema: "snowmate.lab/0.2";
   origin: "simulated";
   deviceId: string;
   sessionId: string;
   sequence: number;
-  timestampMs: number;
+  timestampUs: number;
   accelerationMps2: Vec3;
   angularVelocityRadps: Vec3;
   batteryPercent: number;
@@ -56,7 +58,8 @@ export interface SensorCalibration {
   status: "unvalidated";
   accelerationBiasMps2: Vec3;
   gyroBiasRadps: Vec3;
-  placement: "boot-or-lower-leg-concept";
+  /** The simulated kinematics are those of a board-fixed sensor. */
+  placement: NodePlacement;
 }
 export interface SensorProvider {
   connection: DeviceConnection;
@@ -184,12 +187,12 @@ export class SimulatedSensorProvider implements SensorProvider {
     ) as Vec3;
     if (lost) return null;
     return {
-      schema: "snowmate.lab/0.1",
+      schema: "snowmate.lab/0.2",
       origin: "simulated",
       deviceId: this.connection.deviceId,
       sessionId: this.sessionId,
       sequence,
-      timestampMs: t * 1000,
+      timestampUs: Math.round((sequence * 1e6) / this.config.hz),
       accelerationMps2: a,
       angularVelocityRadps: g,
       batteryPercent: Math.max(0, 100 - t / 360),
@@ -218,7 +221,7 @@ export function validatePacket(value: unknown): value is TelemetryPacket {
   const p = value as TelemetryPacket;
   const gps = p.gps;
   return (
-    p.schema === "snowmate.lab/0.1" &&
+    p.schema === "snowmate.lab/0.2" &&
     p.origin === "simulated" &&
     typeof p.deviceId === "string" &&
     p.deviceId.length > 0 &&
@@ -226,8 +229,8 @@ export function validatePacket(value: unknown): value is TelemetryPacket {
     p.sessionId.length > 0 &&
     Number.isSafeInteger(p.sequence) &&
     p.sequence >= 0 &&
-    Number.isFinite(p.timestampMs) &&
-    p.timestampMs >= 0 &&
+    Number.isSafeInteger(p.timestampUs) &&
+    p.timestampUs >= 0 &&
     vector(p.accelerationMps2) &&
     vector(p.angularVelocityRadps) &&
     Number.isFinite(p.batteryPercent) &&
@@ -320,19 +323,17 @@ export class Pipeline {
       !validatePacket(value) ||
       value.sessionId !== this.sessionId ||
       (this.last && value.deviceId !== this.last.deviceId) ||
-      !this.clock.accepts(value.sequence, value.timestampMs * 1000)
+      !this.clock.accepts(value.sequence, value.timestampUs)
     ) {
       this.rejected++;
       return false;
     }
     const p = value;
-    this.clock.add(p.sequence, p.timestampMs * 1000);
+    this.clock.add(p.sequence, p.timestampUs);
     this.missing += this.last
       ? p.sequence - this.last.sequence - 1
       : p.sequence;
-    const dt = this.last
-      ? (p.timestampMs - this.last.timestampMs) / 1000
-      : null;
+    const dt = this.last ? (p.timestampUs - this.last.timestampUs) / 1e6 : null;
     this.attitude.update(
       p.accelerationMps2,
       p.angularVelocityRadps,
@@ -354,7 +355,7 @@ export class Pipeline {
     let first = this.buffer.length - 1;
     while (
       first > 0 &&
-      this.buffer[first - 1].timestampMs >= p.timestampMs - 500
+      this.buffer[first - 1].timestampUs >= p.timestampUs - 500_000
     )
       first--;
     const window = this.buffer.slice(first);
@@ -414,7 +415,7 @@ export class Pipeline {
       rejected: this.rejected,
       timing: this.timing,
       turns: this.turns,
-      durationSeconds: (this.last?.timestampMs ?? 0) / 1000,
+      durationSeconds: (this.last?.timestampUs ?? 0) / 1e6,
       origin: "simulated",
       algorithm: "lab-rules/0.2",
       validated: false,
@@ -424,7 +425,7 @@ export class Pipeline {
   }
 }
 export interface MotionSession {
-  schema: "snowmate.lab-session/0.1";
+  schema: "snowmate.lab-session/0.2";
   id: string;
   origin: "simulated";
   config: Config;
@@ -445,7 +446,7 @@ export class LabSession {
     this.provider = new SimulatedSensorProvider(config, id);
     this.pipeline = new Pipeline(config.hz, id, stance);
     this.session = {
-      schema: "snowmate.lab-session/0.1",
+      schema: "snowmate.lab-session/0.2",
       id,
       origin: "simulated",
       config: { ...config },
@@ -455,7 +456,7 @@ export class LabSession {
         status: "unvalidated",
         accelerationBiasMps2: [0, 0, 0],
         gyroBiasRadps: [0, 0, 0],
-        placement: "boot-or-lower-leg-concept",
+        placement: "board",
       },
       packets: [],
       events: [],
@@ -519,7 +520,7 @@ export function exportJSON(session: MotionSession) {
 }
 export function exportCSV(session: MotionSession) {
   return [
-    "schema,origin,deviceId,sessionId,sequence,timestampMs,ax_mps2,ay_mps2,az_mps2,gx_radps,gy_radps,gz_radps,batteryPercent,connection,forwardSpeedMps,latitudeDeg,longitudeDeg,accuracyM",
+    "schema,origin,deviceId,sessionId,sequence,timestampUs,ax_mps2,ay_mps2,az_mps2,gx_radps,gy_radps,gz_radps,batteryPercent,connection,forwardSpeedMps,latitudeDeg,longitudeDeg,accuracyM",
     ...session.packets.map((p) =>
       [
         p.schema,
@@ -527,7 +528,7 @@ export function exportCSV(session: MotionSession) {
         p.deviceId,
         p.sessionId,
         p.sequence,
-        p.timestampMs,
+        p.timestampUs,
         ...p.accelerationMps2,
         ...p.angularVelocityRadps,
         p.batteryPercent,

@@ -33,12 +33,12 @@ export function packet(
   forwardMps?: number,
 ) {
   return {
-    schema: "snowmate.lab/0.1",
+    schema: "snowmate.lab/0.2",
     origin: "simulated",
     deviceId: "pod",
     sessionId: "test",
     sequence,
-    timestampMs: seconds * 1000,
+    timestampUs: Math.round(seconds * 1e6),
     accelerationMps2: accel,
     angularVelocityRadps: gyro,
     batteryPercent: 50,
