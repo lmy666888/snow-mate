@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Snowmate · Ride annotation</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/annotate.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <span class="brand">Snowmate</span><span class="divider">/</span> RIDE
+        ANNOTATION
+      </div>
+      <div class="header-actions">
+        <strong id="origin" class="badge">NO RECORDING</strong>
+        <a class="link" href="/lab/hardware">Hardware Lab</a>
+      </div>
+    </header>
+    <main>
+      <section class="card files">
+        <label
+          >1. Sensor log (.SMB)<input id="log" type="file" accept=".smb,.SMB"
+        /></label>
+        <label
+          >2. Video<input id="video-file" type="file" accept="video/*" disabled
+        /></label>
+        <label
+          >Import labels (.json)<input
+            id="import"
+            type="file"
+            accept=".json"
+            disabled
+        /></label>
+        <div class="buttons">
+          <button id="undo" disabled>Undo</button>
+          <button id="redo" disabled>Redo</button>
+          <button id="export" disabled>Export JSON</button>
+          <button id="training" disabled>Export for training</button>
+        </div>
+        <p id="status" role="status">
+          Open a sensor log. Files are read in this browser and never uploaded.
+        </p>
+        <p id="saved" class="hint"></p>
+      </section>
+      <div class="workspace">
+        <section class="card">
+          <video id="video" muted playsinline preload="auto"></video>
+          <input
+            id="seek"
+            type="range"
+            min="0"
+            max="1"
+            step="0.001"
+            value="0"
+            aria-label="Video position"
+            disabled
+          />
+          <div class="row transport">
+            <button id="back" disabled title="Left arrow">◀ Frame</button>
+            <button id="play" disabled title="Space">Play</button>
+            <button id="forward" disabled title="Right arrow">Frame ▶</button>
+            <label
+              >Speed<select id="speed">
+                <option value="0.25">0.25×</option>
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+              </select></label
+            >
+            <label
+              >Video fps<input
+                id="fps"
+                type="number"
+                min="1"
+                max="1000"
+                step="any"
+                value="30"
+                disabled
+            /></label>
+            <span id="video-time">Video —</span>
+          </div>
+        </section>
+        <section class="card" id="alignment">
+          <div class="section-head">
+            <h2>TIME ALIGNMENT</h2>
+            <span id="fit-badge" class="badge">NOT ALIGNED</span>
+          </div>
+          <p class="hint">
+            Choose the three knocks found in the sensor data, then show the
+            frame in which each knock hits the board and press its button.
+          </p>
+          <div id="events"></div>
+          <p id="fit"></p>
+          <ul id="fit-warnings"></ul>
+        </section>
+      </div>
+      <section class="card">
+        <div class="section-head">
+          <h2>SENSOR DATA</h2>
+          <span id="sensor-time">Sensor —</span>
+          <label class="inline"
+            >Window<select id="zoom">
+              <option value="5">5 s</option>
+              <option value="10" selected>10 s</option>
+              <option value="30">30 s</option>
+              <option value="120">2 min</option>
+            </select></label
+          >
+        </div>
+        <canvas id="detail" aria-label="Sensor data around the cursor"></canvas>
+        <p class="hint">
+          <b class="accel">━</b> Acceleration (m/s²)
+          <b class="gyro">━</b> Angular speed (rad/s) · grey: lost samples ·
+          click to move
+        </p>
+        <canvas id="overview" aria-label="Whole recording"></canvas>
+      </section>
+      <section class="card">
+        <div class="section-head">
+          <h2>LABELS</h2>
+          <label class="inline"
+            >Annotator code<input
+              id="annotator"
+              placeholder="A001"
+              maxlength="7"
+          /></label>
+        </div>
+        <div class="row">
+          <button id="mark-start" disabled><kbd>I</kbd> Start</button>
+          <button id="mark-end" disabled><kbd>O</kbd> End</button>
+          <span id="range">No range marked</span>
+        </div>
+        <div id="actions" class="row"></div>
+        <p class="hint">
+          <kbd>Space</kbd> play · <kbd>←</kbd> <kbd>→</kbd> frame (<kbd
+            >Shift</kbd
+          >
+          1 s) · <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>5</kbd> quality of the
+          selected label · <kbd>Delete</kbd> remove · <kbd>Esc</kbd> leave a
+          text field · <kbd>⌘/Ctrl</kbd>+<kbd>Z</kbd>
+          undo
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Start (s)</th>
+              <th>End (s)</th>
+              <th>Action</th>
+              <th>Quality</th>
+              <th>Annotator</th>
+              <th>Note (no names)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="labels"></tbody>
+        </table>
+      </section>
+      <section class="card">
+        <div class="section-head"><h2>RIDE DETAILS</h2></div>
+        <p class="note">
+          Use anonymous codes only. Names and signed consent forms never go in
+          this file.
+        </p>
+        <div id="details" class="fields"></div>
+        <p id="blockers" class="hint"></p>
+        <button id="forget" disabled>Delete local copy</button>
+      </section>
+    </main>
+    <script type="module" src="/annotate.js"></script>
+  </body>
+</html>

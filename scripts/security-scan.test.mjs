@@ -28,6 +28,7 @@ const rejected = [
  ['notes/renamed.bin', real, 'sensor recording'],
  ['docs/ride.MOV', video, 'video'],
  ['docs/renamed.dat', video, 'video'],
+ ['apps/hardware-lab/tests/fixtures/synthetic-ride.webm', video, 'video'],
  ['docs/ride.json', '{"schema": "snowmate.ride"}', 'ride labels'],
  ['docs/training.jsonl', '{"schema":"snowmate.training"}', 'ride labels'],
  ['LOG00001.json', '{"origin": "real_unverified"}', 'measured session'],
@@ -43,6 +44,8 @@ test('ride data is rejected by place, name and content', (t) => {
 test('synthetic fixtures are allowed', (t) => {
  const { write, scan } = repo(t);
  write('tools/motion-log/tests/fixtures/normal.smb', fixture);
+ const clip = 'apps/hardware-lab/tests/fixtures/synthetic-ride.webm';
+ write(clip, fs.readFileSync(path.join(root, clip)));
  write('docs/session.json', '{"origin": "synthetic"}');
  const result = scan();
  assert.equal(result.status, 0, result.stderr);

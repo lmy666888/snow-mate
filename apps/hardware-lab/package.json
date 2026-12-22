@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@snowmate/motion-log": "workspace:*",
+    "@snowmate/ride-dataset": "workspace:*",
     "@snowmate/sensor-protocol": "workspace:*",
     "three": "0.180.0"
   },

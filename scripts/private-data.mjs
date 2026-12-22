@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 const SMB_FIXTURE = /^tools\/motion-log\/tests\/fixtures\/[a-z-]+\.smb$/;
 // Generated test clips, pinned by hash so that no other video can replace them.
 const videoFixtures = new Map([
+ ['apps/hardware-lab/tests/fixtures/synthetic-ride.webm', '17cc01b13a4996fde6b8f5a17fb23d9d84d5b415863037f44f5ad7928ec35f47'],
 ]);
 const VIDEO = /\.(mp4|mov|m4v|webm|mkv|avi|3gp|mts|insv|heic|hevc)$/i;
 

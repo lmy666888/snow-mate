@@ -32,6 +32,9 @@ importers:
       '@snowmate/motion-log':
         specifier: workspace:*
         version: link:../../tools/motion-log
+      '@snowmate/ride-dataset':
+        specifier: workspace:*
+        version: link:../../packages/ride-dataset
       '@snowmate/sensor-protocol':
         specifier: workspace:*
         version: link:../../packages/sensor-protocol
