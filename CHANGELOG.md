@@ -2,6 +2,30 @@
 
 Milestones and SemVer are separate identifiers. A published tag is immutable.
 
+## [Unreleased]
+
+### Added
+
+- Hardware Lab V0.1: standalone desktop simulation of a proposed motion pod with recording, replay and export.
+- Lab roll and pitch relative to horizontal, with stationary calibration, `speed-aided` or `inertial-only` mode, and toe/heel edge from session stance.
+- Measured sampling rate, jitter and clock deviation for sensor streams.
+- Sensor protocol 2.0.0: multi-node sessions, each node with its own placement, sequence and clock. Lab data converts through an explicit adapter.
+
+### Changed
+
+- Lab schema 0.2 uses integer `timestampUs`. Lab 0.1 exports are not accepted.
+- `MotionSession` replaces its single-device fields with `nodes` and adds `stance`.
+- New `motion_sessions` rows default to protocol 2.0.0.
+
+### Fixed
+
+- Roll stayed at 0° during balanced carving, and steep carves were labelled irregular.
+- Small device-clock errors and jitter caused most samples to be rejected.
+- Clients could not store their own `real_unverified` motion sessions. `real_verified` and origin changes remain denied.
+- CI and `test:db` apply every migration in filename order; `test:db` no longer needs `rg` or a preset locale.
+
+All motion results are simulated. No on-snow accuracy is established.
+
 ## [1.1.0] — M1.1 Demo Release Candidate · owner accepted 2026-11-23
 
 Merged to main and tagged v1.1.0 on 2026-12-22 (`ccac39e`). No GitHub Release or production deployment.

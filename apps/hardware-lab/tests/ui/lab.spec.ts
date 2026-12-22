@@ -106,3 +106,25 @@ test("reset applies all rates and seed; controls remain functional at 16:9", asy
     ),
   ).toBe(true);
 });
+test("stationary start calibrates roll; stance and speed reference are applied", async ({
+  page,
+}) => {
+  await page.goto("/lab/hardware");
+  await page.selectOption("#stance", "Goofy");
+  await page.selectOption("#speed-reference", "on");
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await page.getByRole("button", { name: "Connect virtual device" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
+  await expect(page.locator("#attitude-note")).toContainText("Hold still");
+  await expect(page.locator("#angles")).toContainText("Roll —");
+  await expect(page.locator("#attitude-note")).toContainText(
+    "Flat · speed-aided · vs horizontal, not snow",
+  );
+  await page.selectOption("#scenario", "Left carving turn");
+  await expect(page.locator("#attitude-note")).toContainText("Toe edge");
+  await expect(page.locator("#angles")).toContainText(/Roll -[23]\d\.\d°/);
+  await expect(page.locator("#timing")).toContainText("50.00 Hz");
+  await expect(
+    page.getByText("SIMULATED DATA", { exact: false }),
+  ).toBeVisible();
+});

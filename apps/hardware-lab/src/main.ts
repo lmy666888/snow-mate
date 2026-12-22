@@ -6,6 +6,7 @@ import {
   exportJSON,
   type Config,
   type Scenario,
+  type Stance,
 } from "./engine";
 import { mountModel } from "./model";
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -26,7 +27,7 @@ let playback: Pipeline | null = null,
 let accumulator = 0,
   lastTime = performance.now(),
   lastPaint = 0,
-  replayTime = 0;
+  replayTimeUs = 0;
 const scenarioSelect = el<HTMLSelectElement>("scenario");
 scenarios.forEach((s) => scenarioSelect.add(new Option(s, s)));
 scenarioSelect.addEventListener("change", () => {
@@ -88,7 +89,9 @@ button("connect", () => {
 button("start", () => {
   stopReplay();
   lab.start();
-  status("Simulating live telemetry. Recording is local and memory only.");
+  status(
+    "Simulating live telemetry; recording is local. Stay on Stationary about 2 s to calibrate angles.",
+  );
   update();
 });
 button("pause", () => {
@@ -141,8 +144,13 @@ button("reset", () => {
     noise: Number(el<HTMLInputElement>("noise").value),
     drift: Number(el<HTMLInputElement>("drift").value),
     loss: Number(el<HTMLInputElement>("loss").value) / 100,
+    speedReference: el<HTMLSelectElement>("speed-reference").value === "on",
   };
-  lab = new LabSession(config, `sim-${Date.now()}`);
+  lab = new LabSession(
+    config,
+    `sim-${Date.now()}`,
+    el<HTMLSelectElement>("stance").value as Stance,
+  );
   lab.recording = el<HTMLInputElement>("record").checked;
   lab.scenario(scenarioSelect.value as Scenario);
   connected = false;
@@ -159,9 +167,9 @@ el<HTMLInputElement>("record").onchange = () => {
 };
 button("replay", () => {
   lab.pause();
-  playback = new Pipeline(lab.session.config.hz, lab.session.id);
+  playback = lab.newPipeline();
   replayIndex = 0;
-  replayTime = lab.session.packets[0].timestampMs;
+  replayTimeUs = lab.session.packets[0].timestampUs;
   replaying = true;
   status(
     "Replaying recorded packets through the same validation and analysis pipeline.",
@@ -217,15 +225,15 @@ function chart(
   ctx.moveTo(30, y(0));
   ctx.lineTo(w, y(0));
   ctx.stroke();
-  const end = values.at(-1)?.timestampMs ?? 0,
-    start = Math.max(0, end - 5000);
+  const end = values.at(-1)?.timestampUs ?? 0,
+    start = Math.max(0, end - 5_000_000);
   ["#885a7c", "#56867a", "#c08b44"].forEach((color, axis) => {
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     let previous = -1;
     values.forEach((p, i) => {
-      const x = 30 + ((p.timestampMs - start) / 5000) * (w - 35);
+      const x = 30 + ((p.timestampUs - start) / 5_000_000) * (w - 35);
       if (i === 0 || p.sequence !== previous + 1)
         ctx.moveTo(x, y(p[kind][axis]));
       else ctx.lineTo(x, y(p[kind][axis]));
@@ -243,21 +251,38 @@ function update() {
     "connection",
     replaying ? "REPLAY" : lab.provider.connection.state.toUpperCase(),
   );
-  text("clock", `${((latest?.timestampMs ?? 0) / 1000).toFixed(2)} s`);
+  text("clock", `${((latest?.timestampUs ?? 0) / 1e6).toFixed(2)} s`);
   text("accel", has ? r.accelerationMagnitude.toFixed(2) : "—");
   text("gyro", has ? r.angularMagnitude.toFixed(3) : "—");
   text("quality", `${p.received} / ${p.missing} / ${p.rejected}`);
+  const timing = p.timing;
+  text(
+    "timing",
+    timing.measuredHz === null
+      ? "Sequence + timestamp validation"
+      : `${timing.measuredHz.toFixed(2)} Hz · jitter ${(timing.jitterRmsUs! / 1000).toFixed(1)} ms · clock ${timing.clockDeviationPpm!.toFixed(0)} ppm`.replace(
+          "clock -0 ",
+          "clock 0 ",
+        ),
+  );
   text("battery", has ? `${latest.batteryPercent.toFixed(1)} %` : "—");
   text("classification", r.classification);
+  const degrees = (v: number | null) => (v === null ? "—" : `${v.toFixed(1)}°`);
   text(
     "angles",
-    `Roll ${r.rollDeg.toFixed(1)}° · Pitch ${r.pitchDeg.toFixed(1)}° · Yaw ${r.yawDeg.toFixed(1)}°`,
+    `Roll ${degrees(r.rollFromHorizontalDeg)} · Pitch ${degrees(r.pitchFromHorizontalDeg)} · Yaw ${r.yawDeg.toFixed(1)}°`,
+  );
+  text(
+    "attitude-note",
+    r.attitudeMode && r.edge
+      ? `${{ toe: "Toe edge", heel: "Heel edge", flat: "Flat" }[r.edge]} · ${r.attitudeMode} · vs horizontal, not snow`
+      : r.attitudeMessage,
   );
   el("motion-pod").style.transform =
-    `perspective(200px) rotateX(${r.pitchDeg}deg) rotateZ(${-r.rollDeg}deg)`;
+    `perspective(200px) rotateX(${r.pitchFromHorizontalDeg ?? 0}deg) rotateZ(${r.rollFromHorizontalDeg ?? 0}deg)`;
   text("turns", String(r.turns));
   text("window", String(r.windowSamples));
-  text("duration", `${((latest?.timestampMs ?? 0) / 1000).toFixed(1)} s`);
+  text("duration", `${((latest?.timestampUs ?? 0) / 1e6).toFixed(1)} s`);
   text(
     "summary",
     `${p.received} accepted packets · ${p.missing} missing · ${p.rejected} rejected · ${lab.session.ended ? "Ended session" : "Local preview"}. Turn entries use threshold rules, not validated skiing technique.`,
@@ -302,10 +327,10 @@ function frame(now: number) {
   const dt = Math.min(now - lastTime, 250);
   lastTime = now;
   if (replaying && playback) {
-    replayTime += dt;
+    replayTimeUs += dt * 1000;
     while (
       replayIndex < lab.session.packets.length &&
-      lab.session.packets[replayIndex].timestampMs <= replayTime
+      lab.session.packets[replayIndex].timestampUs <= replayTimeUs
     )
       playback.accept(lab.session.packets[replayIndex++]);
     if (replayIndex >= lab.session.packets.length) {

@@ -31,9 +31,9 @@ test("all supported rates produce exact monotonic 1-second schedules", () => {
   for (const hz of [25, 50, 100] as const) {
     const p = provider({ ...config, hz });
     const packets = Array.from({ length: hz + 1 }, () => p.next()!);
-    assert.equal(packets.at(-1)!.timestampMs, 1000);
+    assert.equal(packets.at(-1)!.timestampUs, 1_000_000);
     assert.equal(packets.at(-1)!.sequence, hz);
-    assert.equal(packets[1].timestampMs, 1000 / hz);
+    assert.equal(packets[1].timestampUs, 1_000_000 / hz);
   }
 });
 test("schema rejects malformed vectors, origins, ranges, GPS and unknown version", () => {
@@ -47,7 +47,7 @@ test("schema rejects malformed vectors, origins, ranges, GPS and unknown version
     { accelerationMps2: new Array(3) },
     { gps: null },
     { sequence: -1 },
-    { timestampMs: Infinity },
+    { timestampUs: Infinity },
     { batteryPercent: 101 },
     { connection: "disconnected" },
     {
@@ -63,8 +63,11 @@ test("validation rejects duplicates, backwards time, wrong sessions and cadence"
   assert.ok(pipeline.accept(first));
   assert.equal(pipeline.accept(first), false);
   assert.equal(pipeline.accept({ ...p.next()!, sessionId: "other" }), false);
-  assert.equal(pipeline.accept({ ...p.next()!, timestampMs: 0 }), false);
-  assert.equal(pipeline.accept({ ...p.next()!, timestampMs: 1000 }), false);
+  assert.equal(pipeline.accept({ ...p.next()!, timestampUs: 0 }), false);
+  assert.equal(
+    pipeline.accept({ ...p.next()!, timestampUs: 1_000_000 }),
+    false,
+  );
   assert.equal(pipeline.rejected, 4);
 });
 test("lifecycle freezes paused time, resumes and ends irreversibly", () => {
@@ -116,7 +119,7 @@ test("stationary feature calculations preserve gravity and zero rotation", () =>
   for (let i = 0; i < 100; i++) pipeline.accept(p.next());
   assert.equal(pipeline.result.accelerationMagnitude, 9.80665);
   assert.equal(pipeline.result.angularMagnitude, 0);
-  assert.equal(pipeline.result.rollDeg, 0);
+  assert.equal(pipeline.result.rollFromHorizontalDeg, 0);
   assert.equal(pipeline.result.classification, "Stationary");
 });
 test("baseline scenarios derive expected transparent classifications", () => {

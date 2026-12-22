@@ -29,6 +29,9 @@ importers:
 
   apps/hardware-lab:
     dependencies:
+      '@snowmate/sensor-protocol':
+        specifier: workspace:*
+        version: link:../../packages/sensor-protocol
       three:
         specifier: 0.180.0
         version: 0.180.0

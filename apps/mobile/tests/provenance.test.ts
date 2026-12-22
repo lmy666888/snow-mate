@@ -24,5 +24,5 @@ test("price formatting preserves USD amount", () => {
 test("motion preview retains explicit synthetic provenance and versioned contract", () => {
   assert.equal(sessionFixture.origin, "synthetic");
   assert.match(sessionFixture.quality, /no sensor connected/);
-  assert.equal(SENSOR_PROTOCOL_VERSION, "1.0.0");
+  assert.equal(SENSOR_PROTOCOL_VERSION, "2.0.0");
 });

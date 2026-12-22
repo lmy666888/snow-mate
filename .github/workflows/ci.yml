@@ -58,5 +58,8 @@ jobs:
           PGDATABASE: snowmate_policy_test
         run: |
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/bootstrap.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/202611230001_essential_foundation.sql
+          for migration in supabase/migrations/*.sql; do
+            echo "Applying $migration"
+            psql -X -v ON_ERROR_STOP=1 -f "$migration"
+          done
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/policies.sql

@@ -59,7 +59,7 @@ PLAYWRIGHT_BROWSERS_PATH="$PWD/.local/browsers" pnpm test:ui
 pnpm test:db
 ```
 
-`test:db` 需要 PostgreSQL 17 的 initdb/pg_ctl/psql/createdb/dropdb 和 rg。仅启动 `.local/pg-day1` 私有测试实例，使用 127.0.0.1:55439，创建并重建专用 `snowmate_policy_test` 数据库，结束自动停机；不会连接 Supabase。端口被占用时通过 `SNOWMATE_TEST_PG_PORT` 更换。
+`test:db` 需要 PostgreSQL 17 的 initdb/pg_ctl/psql/createdb/dropdb。按文件名顺序执行 `supabase/migrations` 下的全部 migration。仅启动 `.local/pg-day1` 私有测试实例，使用 127.0.0.1:55439，创建并重建专用 `snowmate_policy_test` 数据库，结束自动停机；不会连接 Supabase。端口被占用时通过 `SNOWMATE_TEST_PG_PORT` 更换。
 
 `build` 是 Web 静态导出，`expo export --platform ios` 是 iOS JS/Hermes bundle 导出，均不等于原生签名构建或真机运行。当前机器缺完整 Xcode，因此 iPhone、VoiceOver、原生手势和键盘仍需人工验证。
 

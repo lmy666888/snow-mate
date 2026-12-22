@@ -1,6 +1,19 @@
+import type { NodePlacement, RidingStance } from "@snowmate/sensor-protocol";
+import {
+  AttitudeEstimator,
+  attitudeLimitations,
+  type AttitudeMode,
+  type AttitudeStatus,
+} from "./attitude";
+import { SampleClock } from "./timing";
+import { balancedCarve, GRAVITY_MPS2 } from "./turn-model";
+
 /** Lab-only schema. SI units; sensor frame +X forward, +Y left, +Z up.
- * Acceleration includes gravity. Timestamps are session-relative monotonic ms. */
+ * Acceleration includes gravity. Timestamps are session-relative monotonic
+ * integer microseconds. */
 export type Vec3 = [number, number, number];
+export type Stance = RidingStance;
+export type Edge = "toe" | "heel" | "flat";
 export type Scenario =
   | "Stationary"
   | "Straight skiing"
@@ -22,16 +35,18 @@ export interface DeviceConnection {
   transport: "simulation" | "ble-proposed";
 }
 export interface TelemetryPacket {
-  schema: "snowmate.lab/0.1";
+  schema: "snowmate.lab/0.2";
   origin: "simulated";
   deviceId: string;
   sessionId: string;
   sequence: number;
-  timestampMs: number;
+  timestampUs: number;
   accelerationMps2: Vec3;
   angularVelocityRadps: Vec3;
   batteryPercent: number;
   connection: "connected";
+  /** Forward speed along the board, when an external reference exists. */
+  speed?: { source: "simulated"; forwardMps: number };
   gps?: {
     source: "phone";
     latitudeDeg: number;
@@ -43,7 +58,8 @@ export interface SensorCalibration {
   status: "unvalidated";
   accelerationBiasMps2: Vec3;
   gyroBiasRadps: Vec3;
-  placement: "boot-or-lower-leg-concept";
+  /** The simulated kinematics are those of a board-fixed sensor. */
+  placement: NodePlacement;
 }
 export interface SensorProvider {
   connection: DeviceConnection;
@@ -65,7 +81,11 @@ export interface Config {
   noise: number;
   drift: number;
   loss: number;
+  /** Attach the simulated forward speed to packets. */
+  speedReference?: boolean;
 }
+const SIMULATED_SPEED_MPS = 10;
+const SIMULATED_EDGE_RAD = 0.6;
 export class SimulatedSensorProvider implements SensorProvider {
   connection: DeviceConnection = {
     state: "disconnected",
@@ -75,6 +95,11 @@ export class SimulatedSensorProvider implements SensorProvider {
   sequence = 0;
   scenario: Scenario = "Stationary";
   private randomState: number;
+  private roll = 0;
+  private rollRate = 0;
+  get trueRollDeg() {
+    return (this.roll * 180) / Math.PI;
+  }
   constructor(
     public config: Config,
     public sessionId: string,
@@ -92,38 +117,66 @@ export class SimulatedSensorProvider implements SensorProvider {
       (Math.imul(1664525, this.randomState) + 1013904223) >>> 0;
     return this.randomState / 4294967296;
   }
+  /** Critically damped approach to the scenario's edge angle, so roll rate and
+   * angle stay consistent when scenarios change. */
+  private advanceRoll(t: number) {
+    const side =
+        this.scenario === "Left carving turn"
+          ? -1
+          : this.scenario === "Right carving turn"
+            ? 1
+            : 0,
+      target = side * SIMULATED_EDGE_RAD * (0.9 + 0.1 * Math.sin(t * 2)),
+      dt = 1 / this.config.hz,
+      w = 4,
+      x = this.roll - target,
+      q = this.rollRate + w * x,
+      decay = Math.exp(-w * dt);
+    this.roll = target + (x + q * dt) * decay;
+    this.rollRate = (this.rollRate - w * q * dt) * decay;
+    if (
+      side === 0 &&
+      Math.abs(this.roll) < 1e-5 &&
+      Math.abs(this.rollRate) < 1e-5
+    )
+      this.roll = this.rollRate = 0;
+  }
   next(): TelemetryPacket | null {
     const sequence = this.sequence++,
       t = sequence / this.config.hz;
+    // The simulated board keeps moving while the link is down.
+    this.advanceRoll(t);
     // Sequence/time advance across outages: the receiver can observe missing samples after recovery.
     if (this.connection.state !== "connected") return null;
     const lost = this.random() < this.config.loss;
-    let a: Vec3 = [0, 0, 9.80665],
-      g: Vec3 = [0, 0, 0];
+    const carve = balancedCarve(this.roll, this.rollRate, SIMULATED_SPEED_MPS);
+    let a = carve.acceleration,
+      g = carve.angularVelocity;
+    const add = (v: Vec3, d: Vec3): Vec3 => [
+      v[0] + d[0],
+      v[1] + d[1],
+      v[2] + d[2],
+    ];
     const vibration = Math.sin(t * 19) * 0.18;
     if (this.scenario === "Straight skiing")
-      a = [0.25 * Math.sin(t * 2), vibration, 9.80665 + vibration];
-    if (this.scenario.includes("carving")) {
-      const sign = this.scenario === "Left carving turn" ? 1 : -1;
-      const roll = sign * 0.32 * (0.8 + 0.2 * Math.sin(t * 2));
-      a = [
-        0.1 * Math.sin(t),
-        9.80665 * Math.sin(roll),
-        9.80665 * Math.cos(roll),
-      ];
-      g = [sign * 0.128 * Math.cos(t * 2), 0, sign * (0.6 + 0.1 * Math.sin(t))];
-    }
+      a = add(a, [0.25 * Math.sin(t * 2), vibration, vibration]);
+    if (this.scenario.includes("carving"))
+      a = add(a, [0.1 * Math.sin(t), 0, 0]);
     if (this.scenario === "Braking") {
-      a = [-3 - 0.4 * Math.sin(t * 3), 0.1 * Math.sin(t), 9.80665];
-      g = [0, 0.12 * Math.sin(t * 2), 0];
+      a = add(a, [-3 - 0.4 * Math.sin(t * 3), 0.1 * Math.sin(t), 0]);
+      g = add(g, [0, 0.12 * Math.sin(t * 2), 0]);
     }
     if (this.scenario === "Irregular motion") {
-      a = [
+      a = add(a, [
         2 * Math.sin(t * 11),
         3 * Math.sin(t * 7),
-        9.80665 + 2 * Math.cos(t * 13),
-      ];
-      g = [1.5 * Math.sin(t * 5), 1.1 * Math.cos(t * 9), 1.3 * Math.sin(t * 6)];
+        2 * Math.cos(t * 13),
+      ]);
+      g = add(g, [
+        1.5 * Math.sin(t * 5),
+        1.1 * Math.cos(t * 9),
+        1.3 * Math.sin(t * 6),
+      ]);
     }
     a = a.map((v) => v + (this.random() - 0.5) * 2 * this.config.noise) as Vec3;
     g = g.map(
@@ -134,16 +187,28 @@ export class SimulatedSensorProvider implements SensorProvider {
     ) as Vec3;
     if (lost) return null;
     return {
-      schema: "snowmate.lab/0.1",
+      schema: "snowmate.lab/0.2",
       origin: "simulated",
       deviceId: this.connection.deviceId,
       sessionId: this.sessionId,
       sequence,
-      timestampMs: t * 1000,
+      timestampUs: Math.round((sequence * 1e6) / this.config.hz),
       accelerationMps2: a,
       angularVelocityRadps: g,
       batteryPercent: Math.max(0, 100 - t / 360),
       connection: "connected",
+      ...(this.config.speedReference
+        ? {
+            speed: {
+              source: "simulated" as const,
+              // Speed changes are instantaneous; the stop follows the edge release.
+              forwardMps:
+                this.scenario === "Stationary" && this.roll === 0
+                  ? 0
+                  : SIMULATED_SPEED_MPS,
+            },
+          }
+        : {}),
     };
   }
 }
@@ -156,7 +221,7 @@ export function validatePacket(value: unknown): value is TelemetryPacket {
   const p = value as TelemetryPacket;
   const gps = p.gps;
   return (
-    p.schema === "snowmate.lab/0.1" &&
+    p.schema === "snowmate.lab/0.2" &&
     p.origin === "simulated" &&
     typeof p.deviceId === "string" &&
     p.deviceId.length > 0 &&
@@ -164,14 +229,19 @@ export function validatePacket(value: unknown): value is TelemetryPacket {
     p.sessionId.length > 0 &&
     Number.isSafeInteger(p.sequence) &&
     p.sequence >= 0 &&
-    Number.isFinite(p.timestampMs) &&
-    p.timestampMs >= 0 &&
+    Number.isSafeInteger(p.timestampUs) &&
+    p.timestampUs >= 0 &&
     vector(p.accelerationMps2) &&
     vector(p.angularVelocityRadps) &&
     Number.isFinite(p.batteryPercent) &&
     p.batteryPercent >= 0 &&
     p.batteryPercent <= 100 &&
     p.connection === "connected" &&
+    (p.speed === undefined ||
+      (p.speed !== null &&
+        p.speed.source === "simulated" &&
+        Number.isFinite(p.speed.forwardMps) &&
+        Math.abs(p.speed.forwardMps) <= 60)) &&
     (gps === undefined ||
       (gps !== null &&
         gps.source === "phone" &&
@@ -186,14 +256,30 @@ export function validatePacket(value: unknown): value is TelemetryPacket {
 export interface MotionAnalysisResult {
   accelerationMagnitude: number;
   angularMagnitude: number;
-  rollDeg: number;
-  pitchDeg: number;
+  /** Relative to horizontal, not to the snow surface. Null until calibrated. */
+  rollFromHorizontalDeg: number | null;
+  pitchFromHorizontalDeg: number | null;
+  attitudeMode: AttitudeMode | null;
+  attitudeStatus: AttitudeStatus;
+  attitudeMessage: string;
+  /** Null without a calibrated attitude and a known stance. */
+  edge: Edge | null;
   yawDeg: number;
   classification: string;
   turns: number;
   windowSamples: number;
 }
-const magnitude = (v: Vec3) => Math.hypot(...v);
+const magnitude = (v: Vec3) => Math.hypot(v[0], v[1], v[2]);
+const FLAT_DEG = 5;
+/** Positive roll lowers the right edge: toe side for Regular, heel for Goofy. */
+export function edgeFor(
+  rollDeg: number | null,
+  stance: Stance | null,
+): Edge | null {
+  if (rollDeg === null || stance === null) return null;
+  if (Math.abs(rollDeg) < FLAT_DEG) return "flat";
+  return rollDeg > 0 === (stance === "Regular") ? "toe" : "heel";
+}
 export class Pipeline {
   buffer: TelemetryPacket[] = [];
   received = 0;
@@ -203,89 +289,119 @@ export class Pipeline {
   private last?: TelemetryPacket;
   private turn = "";
   private yaw = 0;
+  private attitude = new AttitudeEstimator();
+  get gyroBias(): Vec3 {
+    return this.attitude.gyroBias;
+  }
   result: MotionAnalysisResult = {
     accelerationMagnitude: 0,
     angularMagnitude: 0,
-    rollDeg: 0,
-    pitchDeg: 0,
+    rollFromHorizontalDeg: null,
+    pitchFromHorizontalDeg: null,
+    attitudeMode: null,
+    attitudeStatus: this.attitude.status,
+    attitudeMessage: this.attitude.message,
+    edge: null,
     yawDeg: 0,
     classification: "No samples",
     turns: 0,
     windowSamples: 0,
   };
+  private clock: SampleClock;
+  get timing() {
+    return this.clock.quality();
+  }
   constructor(
     public hz: number,
     public sessionId: string,
-  ) {}
+    public stance: Stance | null = null,
+  ) {
+    this.clock = new SampleClock(hz);
+  }
   accept(value: unknown) {
     if (
       !validatePacket(value) ||
       value.sessionId !== this.sessionId ||
-      (this.last &&
-        (value.deviceId !== this.last.deviceId ||
-          value.sequence <= this.last.sequence ||
-          value.timestampMs <= this.last.timestampMs))
+      (this.last && value.deviceId !== this.last.deviceId) ||
+      !this.clock.accepts(value.sequence, value.timestampUs)
     ) {
       this.rejected++;
       return false;
     }
     const p = value;
-    const expectedMs = (p.sequence * 1000) / this.hz;
-    if (Math.abs(p.timestampMs - expectedMs) > (1000 / this.hz) * 0.25) {
-      this.rejected++;
-      return false;
-    }
+    this.clock.add(p.sequence, p.timestampUs);
     this.missing += this.last
       ? p.sequence - this.last.sequence - 1
       : p.sequence;
-    const dt = this.last
-      ? Math.min((p.timestampMs - this.last.timestampMs) / 1000, 2 / this.hz)
-      : 0;
+    const dt = this.last ? (p.timestampUs - this.last.timestampUs) / 1e6 : null;
+    this.attitude.update(
+      p.accelerationMps2,
+      p.angularVelocityRadps,
+      dt,
+      p.speed?.forwardMps,
+    );
+    const up = this.attitude.up;
+    // Rotation about vertical once attitude is known, otherwise about sensor Z.
+    const turnRate = (q: TelemetryPacket) => {
+      const w = this.attitude.corrected(q.angularVelocityRadps);
+      return up ? w[0] * up[0] + w[1] * up[1] + w[2] * up[2] : w[2];
+    };
     // Never integrate through a long missing interval; yaw is illustrative only.
-    this.yaw += p.angularVelocityRadps[2] * dt;
+    this.yaw += turnRate(p) * Math.min(dt ?? 0, 2 / this.hz);
     this.last = p;
     this.received++;
     this.buffer.push(p);
     if (this.buffer.length > this.hz * 5) this.buffer.shift();
-    const window = this.buffer.filter(
-      (q) => q.timestampMs >= p.timestampMs - 500,
-    );
-    const mean = (
-      axis: number,
-      kind: "accelerationMps2" | "angularVelocityRadps",
-    ) => window.reduce((s, q) => s + q[kind][axis], 0) / window.length;
-    const a: Vec3 = [
-      mean(0, "accelerationMps2"),
-      mean(1, "accelerationMps2"),
-      mean(2, "accelerationMps2"),
-    ];
-    const gz = mean(2, "angularVelocityRadps");
-    const variance =
-      window.reduce(
-        (s, q) => s + (magnitude(q.accelerationMps2) - 9.80665) ** 2,
-        0,
-      ) / window.length;
-    let label = "Straight / low motion";
-    if (variance > 1.6 && magnitude(p.angularVelocityRadps) > 0.75)
-      label = "Irregular motion";
-    else if (a[0] < -1.5) label = "Braking";
-    else if (Math.abs(gz) > 0.3 && Math.abs(a[1]) > 1)
-      label = gz > 0 ? "Left turn" : "Right turn";
-    else if (
-      magnitude(p.angularVelocityRadps) < 0.06 &&
-      Math.abs(a[0]) < 0.1 &&
-      variance < 0.015
+    let first = this.buffer.length - 1;
+    while (
+      first > 0 &&
+      this.buffer[first - 1].timestampUs >= p.timestampUs - 500_000
     )
+      first--;
+    const window = this.buffer.slice(first);
+    const average = (value: (q: TelemetryPacket) => number) =>
+      window.reduce((s, q) => s + value(q), 0) / window.length;
+    const ax = average((q) => q.accelerationMps2[0]),
+      ay = average((q) => q.accelerationMps2[1]),
+      yawRate = average(turnRate);
+    // A balanced carve loads the base normally, so magnitude alone says nothing
+    // about irregularity. In-plane fluctuation stays near zero while carving.
+    const inPlane = average(
+      (q) =>
+        (q.accelerationMps2[0] - ax) ** 2 + (q.accelerationMps2[1] - ay) ** 2,
+    );
+    const rotation = Math.sqrt(
+      average(
+        (q) => magnitude(this.attitude.corrected(q.angularVelocityRadps)) ** 2,
+      ),
+    );
+    const gravityError = average(
+      (q) => (magnitude(q.accelerationMps2) - GRAVITY_MPS2) ** 2,
+    );
+    let label = "Straight / low motion";
+    if (inPlane > 1 && rotation > 0.75) label = "Irregular motion";
+    else if (ax < -1.5) label = "Braking";
+    else if (Math.abs(yawRate) > 0.3)
+      label = yawRate > 0 ? "Left turn" : "Right turn";
+    else if (rotation < 0.06 && Math.abs(ax) < 0.1 && gravityError < 0.015)
       label = "Stationary";
     const turn = label.endsWith("turn") ? label : "";
     if (turn && turn !== this.turn) this.turns++;
     this.turn = turn;
+    const degrees = 180 / Math.PI,
+      roll = up ? Math.atan2(up[1], up[2]) * degrees : null;
     this.result = {
       accelerationMagnitude: magnitude(p.accelerationMps2),
       angularMagnitude: magnitude(p.angularVelocityRadps),
-      rollDeg: (Math.atan2(a[1], a[2]) * 180) / Math.PI,
-      pitchDeg: (Math.atan2(-a[0], Math.hypot(a[1], a[2])) * 180) / Math.PI,
-      yawDeg: (this.yaw * 180) / Math.PI,
+      rollFromHorizontalDeg: roll,
+      pitchFromHorizontalDeg: up
+        ? Math.atan2(-up[0], Math.hypot(up[1], up[2])) * degrees
+        : null,
+      attitudeMode: this.attitude.mode,
+      attitudeStatus: this.attitude.status,
+      attitudeMessage: this.attitude.message,
+      edge: edgeFor(roll, this.stance),
+      yawDeg: this.yaw * degrees,
       classification: label,
       turns: this.turns,
       windowSamples: window.length,
@@ -297,20 +413,25 @@ export class Pipeline {
       received: this.received,
       missing: this.missing,
       rejected: this.rejected,
+      timing: this.timing,
       turns: this.turns,
-      durationSeconds: (this.last?.timestampMs ?? 0) / 1000,
+      durationSeconds: (this.last?.timestampUs ?? 0) / 1e6,
       origin: "simulated",
-      algorithm: "lab-rules/0.1",
+      algorithm: "lab-rules/0.2",
       validated: false,
+      attitudeMode: this.result.attitudeMode,
+      limitations: attitudeLimitations,
     };
   }
 }
 export interface MotionSession {
-  schema: "snowmate.lab-session/0.1";
+  schema: "snowmate.lab-session/0.2";
   id: string;
   origin: "simulated";
   config: Config;
+  stance: Stance;
   calibration: SensorCalibration;
+  limitations: string[];
   packets: TelemetryPacket[];
   events: { sequence: number; scenario: Scenario; connection: string }[];
   ended: boolean;
@@ -321,19 +442,21 @@ export class LabSession {
   running = false;
   recording = false;
   session: MotionSession;
-  constructor(config: Config, id = "sim-session") {
+  constructor(config: Config, id = "sim-session", stance: Stance = "Regular") {
     this.provider = new SimulatedSensorProvider(config, id);
-    this.pipeline = new Pipeline(config.hz, id);
+    this.pipeline = new Pipeline(config.hz, id, stance);
     this.session = {
-      schema: "snowmate.lab-session/0.1",
+      schema: "snowmate.lab-session/0.2",
       id,
       origin: "simulated",
       config: { ...config },
+      stance,
+      limitations: attitudeLimitations,
       calibration: {
         status: "unvalidated",
         accelerationBiasMps2: [0, 0, 0],
         gyroBiasRadps: [0, 0, 0],
-        placement: "boot-or-lower-leg-concept",
+        placement: "board",
       },
       packets: [],
       events: [],
@@ -371,7 +494,9 @@ export class LabSession {
   tick() {
     if (!this.running || this.session.ended) return;
     const p = this.provider.next();
-    if (p && this.pipeline.accept(p) && this.recording) {
+    const accepted = p && this.pipeline.accept(p);
+    this.session.calibration.gyroBiasRadps = this.pipeline.gyroBias;
+    if (accepted && this.recording) {
       if (this.session.packets.length >= 60000) {
         this.finish();
         return;
@@ -380,8 +505,12 @@ export class LabSession {
       if (this.session.packets.length >= 60000) this.finish();
     }
   }
+  newPipeline() {
+    const { config, id, stance } = this.session;
+    return new Pipeline(config.hz, id, stance);
+  }
   replay() {
-    const pipeline = new Pipeline(this.session.config.hz, this.session.id);
+    const pipeline = this.newPipeline();
     for (const p of this.session.packets) pipeline.accept(p);
     return pipeline;
   }
@@ -391,7 +520,7 @@ export function exportJSON(session: MotionSession) {
 }
 export function exportCSV(session: MotionSession) {
   return [
-    "schema,origin,deviceId,sessionId,sequence,timestampMs,ax_mps2,ay_mps2,az_mps2,gx_radps,gy_radps,gz_radps,batteryPercent,connection,latitudeDeg,longitudeDeg,accuracyM",
+    "schema,origin,deviceId,sessionId,sequence,timestampUs,ax_mps2,ay_mps2,az_mps2,gx_radps,gy_radps,gz_radps,batteryPercent,connection,forwardSpeedMps,latitudeDeg,longitudeDeg,accuracyM",
     ...session.packets.map((p) =>
       [
         p.schema,
@@ -399,11 +528,12 @@ export function exportCSV(session: MotionSession) {
         p.deviceId,
         p.sessionId,
         p.sequence,
-        p.timestampMs,
+        p.timestampUs,
         ...p.accelerationMps2,
         ...p.angularVelocityRadps,
         p.batteryPercent,
         p.connection,
+        p.speed?.forwardMps ?? "",
         p.gps?.latitudeDeg ?? "",
         p.gps?.longitudeDeg ?? "",
         p.gps?.accuracyM ?? "",
