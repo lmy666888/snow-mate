@@ -6,6 +6,7 @@ Branch `feature/m1.2-sensor-node`. **No physical hardware was used.** Every hard
 | --- | --- |
 | Firmware build, `pio run` | Passed; RAM 42%, flash 11% |
 | Host tests of log format, clock, calibration and queue | Passed, with undefined-behavior checks |
+| Host tests of FIFO timing: 1–200 bad frames, full FIFO with bad frames, restart at the end of a batch | Exact loss count and zero time error; clocks up to 1% apart |
 | Parser: normal, truncated, CRC error, lost samples, timestamp wrap | 10 tests passed on fixtures from the firmware encoder |
 | Lab import, unit and UI | Origin label, gap handling and bad files covered; synthetic input only |
 | Two-hour-sized generated log (28 MB, 1.44 million samples) | Parsed and reported in about 0.3 s on the development Mac |
