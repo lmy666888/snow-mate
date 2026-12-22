@@ -123,11 +123,22 @@
                 min="0"
                 max="80"
                 step="1"
-                value="0"
-            /></label>
+                value="0" /></label
+            ><label
+              >Stance<select id="stance">
+                <option>Regular</option>
+                <option>Goofy</option>
+              </select></label
+            ><label
+              >Speed reference<select id="speed-reference">
+                <option value="off">None (inertial-only)</option>
+                <option value="on">Simulated speed</option>
+              </select></label
+            >
           </div>
           <p class="hint">
-            Rate, seed and disturbances apply on Reset. Scenario changes live.
+            Rate, seed, stance, speed and disturbances apply on Reset. Scenario
+            changes live.
           </p>
           <div class="row">
             <button id="start" disabled class="primary">Start session</button
@@ -208,7 +219,7 @@
             <div id="motion-pod">POD</div>
             <div>
               <p id="angles">Roll — · Pitch — · Yaw —</p>
-              <p>Illustrative tilt + gyro yaw integration</p>
+              <p id="attitude-note">Hold still for 2 s to calibrate.</p>
             </div>
           </div>
           <div class="analysis-values">
@@ -224,9 +235,9 @@
           </div>
           <p id="summary">No session data yet.</p>
           <div class="note">
-            No ML accuracy claim. Acceleration affects tilt; yaw drifts without
-            a heading reference. A single IMU cannot reconstruct full-body
-            motion or validate skiing technique.
+            No ML accuracy claim. Roll is relative to horizontal, assumes a
+            board-fixed sensor and may drift; yaw has no heading reference. A
+            single IMU cannot validate skiing technique.
           </div>
         </section>
         <section class="card pipeline">

@@ -6,6 +6,7 @@ import {
   exportJSON,
   type Config,
   type Scenario,
+  type Stance,
 } from "./engine";
 import { mountModel } from "./model";
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -88,7 +89,9 @@ button("connect", () => {
 button("start", () => {
   stopReplay();
   lab.start();
-  status("Simulating live telemetry. Recording is local and memory only.");
+  status(
+    "Simulating live telemetry; recording is local. Stay on Stationary about 2 s to calibrate angles.",
+  );
   update();
 });
 button("pause", () => {
@@ -141,8 +144,13 @@ button("reset", () => {
     noise: Number(el<HTMLInputElement>("noise").value),
     drift: Number(el<HTMLInputElement>("drift").value),
     loss: Number(el<HTMLInputElement>("loss").value) / 100,
+    speedReference: el<HTMLSelectElement>("speed-reference").value === "on",
   };
-  lab = new LabSession(config, `sim-${Date.now()}`);
+  lab = new LabSession(
+    config,
+    `sim-${Date.now()}`,
+    el<HTMLSelectElement>("stance").value as Stance,
+  );
   lab.recording = el<HTMLInputElement>("record").checked;
   lab.scenario(scenarioSelect.value as Scenario);
   connected = false;
@@ -159,7 +167,7 @@ el<HTMLInputElement>("record").onchange = () => {
 };
 button("replay", () => {
   lab.pause();
-  playback = new Pipeline(lab.session.config.hz, lab.session.id);
+  playback = lab.newPipeline();
   replayIndex = 0;
   replayTime = lab.session.packets[0].timestampMs;
   replaying = true;
@@ -249,12 +257,19 @@ function update() {
   text("quality", `${p.received} / ${p.missing} / ${p.rejected}`);
   text("battery", has ? `${latest.batteryPercent.toFixed(1)} %` : "—");
   text("classification", r.classification);
+  const degrees = (v: number | null) => (v === null ? "—" : `${v.toFixed(1)}°`);
   text(
     "angles",
-    `Roll ${r.rollDeg.toFixed(1)}° · Pitch ${r.pitchDeg.toFixed(1)}° · Yaw ${r.yawDeg.toFixed(1)}°`,
+    `Roll ${degrees(r.rollFromHorizontalDeg)} · Pitch ${degrees(r.pitchFromHorizontalDeg)} · Yaw ${r.yawDeg.toFixed(1)}°`,
+  );
+  text(
+    "attitude-note",
+    r.attitudeMode && r.edge
+      ? `${{ toe: "Toe edge", heel: "Heel edge", flat: "Flat" }[r.edge]} · ${r.attitudeMode} · vs horizontal, not snow`
+      : r.attitudeMessage,
   );
   el("motion-pod").style.transform =
-    `perspective(200px) rotateX(${r.pitchDeg}deg) rotateZ(${-r.rollDeg}deg)`;
+    `perspective(200px) rotateX(${r.pitchFromHorizontalDeg ?? 0}deg) rotateZ(${r.rollFromHorizontalDeg ?? 0}deg)`;
   text("turns", String(r.turns));
   text("window", String(r.windowSamples));
   text("duration", `${((latest?.timestampMs ?? 0) / 1000).toFixed(1)} s`);

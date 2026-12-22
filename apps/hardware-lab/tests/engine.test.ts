@@ -116,7 +116,7 @@ test("stationary feature calculations preserve gravity and zero rotation", () =>
   for (let i = 0; i < 100; i++) pipeline.accept(p.next());
   assert.equal(pipeline.result.accelerationMagnitude, 9.80665);
   assert.equal(pipeline.result.angularMagnitude, 0);
-  assert.equal(pipeline.result.rollDeg, 0);
+  assert.equal(pipeline.result.rollFromHorizontalDeg, 0);
   assert.equal(pipeline.result.classification, "Stationary");
 });
 test("baseline scenarios derive expected transparent classifications", () => {
