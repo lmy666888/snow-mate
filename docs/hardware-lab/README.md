@@ -1,6 +1,6 @@
 # Snowmate Hardware Lab V0.1
 
-2026-12-03. Working local **software simulation**, not a production release or validated wearable. Isolated at `apps/hardware-lab` on `feature/hardware-lab-v0.1`, based on M1.1 commit `b7fda49900cdcf16f6a0eac8844e67f49eb801ca`. No existing product route, mobile behavior, release version, main branch, tag or approval record is replaced. M1.1 remains subject to independent review; this lab does not satisfy that gate or release M1.2.
+2026-12-03. Working local **software simulation**, not a production release or validated wearable. Isolated at `apps/hardware-lab` on `feature/hardware-lab-v0.1`, based on M1.1 commit `b7fda49900cdcf16f6a0eac8844e67f49eb801ca`. No existing product route, mobile behavior, release version, main branch, tag or approval record is replaced. Synced with main at v1.1.0 on 2026-12-22. This lab does not release M1.2.
 
 ## Run locally
 

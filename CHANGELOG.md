@@ -4,7 +4,7 @@ Milestones and SemVer are separate identifiers. A published tag is immutable.
 
 ## [1.1.0] — M1.1 Demo Release Candidate · owner accepted 2026-11-23
 
-Release preparation on the candidate branch. Protected merge and annotated v1.1.0 tag are still pending; this heading does not assert publication.
+Merged to main and tagged v1.1.0 on 2026-12-22 (`ccac39e`). No GitHub Release or production deployment.
 
 - Add persistent en/zh localization, independent manual country/city/discovery-region, distance/unit/currency preferences and locale-aware formatting.
 - Add seven-step local identity flow with adult/photo eligibility; real authentication remains future scope.
