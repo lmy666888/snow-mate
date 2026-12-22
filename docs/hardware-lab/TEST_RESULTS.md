@@ -1,0 +1,25 @@
+# Verification — 2026-12-03
+
+Local execution in `/Users/mingyi/Projects/snowmate`, branch `feature/hardware-lab-v0.1`. These are local results, not hosted GitHub CI or physical device evidence.
+
+| Check                                                              | Result                                                                            |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile`                                   | Passed; lockfile consistent                                                       |
+| `pnpm lab:typecheck`                                               | Passed, TypeScript strict                                                         |
+| `pnpm lab:test`                                                    | 10 tests passed                                                                   |
+| `pnpm lab:build`                                                   | Passed; locally bundled Three.js and static assets                                |
+| `PLAYWRIGHT_BROWSERS_PATH="$PWD/.local/browsers" pnpm lab:test:ui` | 2 tests passed in Chromium; final run 6.4 s                                       |
+| Existing product `pnpm test`                                       | 12 tests passed                                                                   |
+| Existing product `pnpm typecheck` and `pnpm lint`                  | Passed                                                                            |
+| Existing product `pnpm build`                                      | Web export passed                                                                 |
+| `pnpm version:check`                                               | Passed; product VERSION remains 1.1.0                                             |
+| `node scripts/security-scan.mjs`                                   | Passed bounded current/history signature scan; not a comprehensive security audit |
+| `git diff --check`                                                 | Passed                                                                            |
+
+Core coverage: deterministic equal-seed streams; seed differences; 25/50/100 Hz timestamps; malformed packet/schema/vector/GPS/range rejection; session/device/sequence/time/cadence validation; pause/resume/end lifecycle; exact sequence conservation with loss; interruption/recovery missing packets; 5-second buffer bound; gravity and zero gyro features; all six baseline scenario classifications; recorded JSON/CSV; identical replay analysis for a fully recorded session.
+
+UI coverage: WebGL renderer exists and no page JavaScript errors; exploded assembly and component inspection; connect/start; left/right scenarios reflected in actual analysis; turn entries; interruption/reconnection reflected in gap counts; pause freezes clock; resume/end; JSON download parsed and checked against simulated origin; CSV download; timed replay completion; English presentation step navigation; persistent SIMULATED DATA indicator; presentation fits 1600×900 without scrolling; all sampling rates and seed reset; no desktop horizontal overflow.
+
+During visual review, the first presentation layout exceeded the 900 px viewport. It was corrected to a compact three-column layout and the viewport-fit assertion now passes. Replay was corrected to preserve original timestamp intervals and packet gaps rather than compressing them. Final screenshots are captured by the passing UI test: [dashboard](dashboard.png), [presentation](presentation.png). These show browser simulation, not iPhone or manufactured hardware.
+
+CI `verify` now includes lab typecheck, unit tests, build and UI tests alongside existing checks. This does not assert that a remote run occurred. No main merge, release tag or protection change was made. Database and iOS/native checks were not rerun for this isolated browser addition; physical sensors, BLE, RF, mechanical fit, charging, GPS fusion, clinical/sport accuracy, cold weather, native iPhone and cloud/backend integration remain untested or unimplemented.

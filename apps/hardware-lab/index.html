@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Snowmate · Hardware Lab</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <span class="brand">Snowmate</span
+        ><span class="divider">/</span> HARDWARE LAB <small>V0.1</small>
+      </div>
+      <div class="header-actions">
+        <strong class="badge">● SIMULATED DATA</strong
+        ><button id="present">Presentation mode</button>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <p class="eyebrow">ENGINEERING WORKSPACE / MOTION POD</p>
+          <h1>From motion to meaning.</h1>
+          <p>
+            A wearable concept. A working local signal pipeline. No physical
+            hardware validated.
+          </p>
+        </div>
+        <span class="local">LOCAL PROCESSING · NO CLOUD</span>
+      </div>
+      <div id="presentation" hidden>
+        <strong id="step-title"></strong><span id="step-copy"></span
+        ><button id="next-step">Next step →</button
+        ><button id="exit-present">Exit</button>
+      </div>
+      <div class="grid">
+        <section class="card hardware">
+          <div class="section-head">
+            <h2>01 / Motion Pod concept</h2>
+            <button id="explode" aria-pressed="false">
+              Explode components
+            </button>
+          </div>
+          <div
+            id="scene"
+            aria-label="Interactive conceptual wearable 3D view"
+          ></div>
+          <div class="scene-tools">
+            <button id="rotate">Rotate view</button
+            ><button id="view-reset">Reset view</button
+            ><span>Drag to orbit · Scroll to zoom</span>
+          </div>
+          <div class="parts">
+            <button data-part="0">Enclosure</button
+            ><button data-part="1">Strap</button
+            ><button data-part="2">Battery</button
+            ><button data-part="3">MCU</button><button data-part="4">IMU</button
+            ><button data-part="5">Antenna</button
+            ><button data-part="6">Charging</button>
+          </div>
+          <p id="part-info">
+            Concept envelope: 46 × 32 × 16 mm. Preliminary, unvalidated
+            geometry; not manufacturing-ready CAD.
+          </p>
+          <div class="note">
+            Boot / lower-leg mounting concept. All dimensions, materials,
+            component placements and electrical choices are preliminary.
+          </div>
+        </section>
+        <section class="card controls">
+          <div class="section-head">
+            <h2>02 / Virtual device</h2>
+            <span id="connection" class="badge">DISCONNECTED</span>
+          </div>
+          <div class="device">
+            <span class="pod-icon">◈</span>
+            <div>
+              <strong>SIM-POD-01</strong>
+              <p>SimulatedSensorProvider · BLE proposed only</p>
+            </div>
+          </div>
+          <div class="row">
+            <button id="connect" class="primary">Connect virtual device</button
+            ><button id="interrupt" disabled>Interrupt</button
+            ><button id="recover" disabled>Reconnect</button>
+          </div>
+          <div class="fields">
+            <label>Motion scenario<select id="scenario"></select></label
+            ><label
+              >Sampling rate<select id="hz">
+                <option>25</option>
+                <option selected>50</option>
+                <option>100</option>
+              </select></label
+            ><label
+              >Seed<input
+                id="seed"
+                type="number"
+                min="0"
+                max="4294967295"
+                value="42" /></label
+            ><label
+              >Noise (m/s²)<input
+                id="noise"
+                type="number"
+                min="0"
+                max="3"
+                step="0.05"
+                value="0.05" /></label
+            ><label
+              >Gyro drift (rad/s²)<input
+                id="drift"
+                type="number"
+                min="0"
+                max="0.02"
+                step="0.001"
+                value="0" /></label
+            ><label
+              >Packet loss (%)<input
+                id="loss"
+                type="number"
+                min="0"
+                max="80"
+                step="1"
+                value="0"
+            /></label>
+          </div>
+          <p class="hint">
+            Rate, seed and disturbances apply on Reset. Scenario changes live.
+          </p>
+          <div class="row">
+            <button id="start" disabled class="primary">Start session</button
+            ><button id="pause" disabled>Pause</button
+            ><button id="reset">Reset</button
+            ><button id="finish" disabled>End session</button>
+          </div>
+          <div class="recording">
+            <label
+              ><input type="checkbox" id="record" checked /> Record packets
+              (memory only; max 60,000)</label
+            ><span id="record-count">0 recorded</span>
+          </div>
+          <div class="row">
+            <button id="replay" disabled>Replay recording</button
+            ><button id="json" disabled>Export JSON</button
+            ><button id="csv" disabled>Export CSV</button>
+          </div>
+          <p id="status" role="status">
+            Connect the virtual device to begin. No Bluetooth permissions are
+            requested.
+          </p>
+        </section>
+        <section class="card telemetry">
+          <div class="section-head">
+            <h2>03 / Live telemetry</h2>
+            <span id="clock">0.00 s</span>
+          </div>
+          <div class="metrics">
+            <div>
+              <small>Acceleration magnitude</small><strong id="accel">—</strong
+              ><span>m/s² · includes gravity</span>
+            </div>
+            <div>
+              <small>Angular velocity magnitude</small
+              ><strong id="gyro">—</strong><span>rad/s</span>
+            </div>
+            <div>
+              <small>Accepted / missing / rejected</small
+              ><strong id="quality">0 / 0 / 0</strong
+              ><span>Sequence + timestamp validation</span>
+            </div>
+            <div>
+              <small>Battery model</small><strong id="battery">—</strong
+              ><span>Simulated, not measured</span>
+            </div>
+          </div>
+          <div class="charts">
+            <div>
+              <p>Acceleration · m/s² <span class="legend">X / Y / Z</span></p>
+              <canvas
+                id="acc-chart"
+                aria-label="Live acceleration chart"
+              ></canvas>
+            </div>
+            <div>
+              <p>
+                Angular velocity · rad/s <span class="legend">X / Y / Z</span>
+              </p>
+              <canvas
+                id="gyro-chart"
+                aria-label="Live angular velocity chart"
+              ></canvas>
+            </div>
+          </div>
+          <p class="hint">
+            5-second bounded buffer · session-relative monotonic time · X
+            forward / Y left / Z up · SI units
+          </p>
+        </section>
+        <section class="card analysis">
+          <div class="section-head">
+            <h2>04 / Baseline analysis</h2>
+            <span class="badge">UNVALIDATED RULES</span>
+          </div>
+          <h3 id="classification">Awaiting telemetry</h3>
+          <div class="orientation">
+            <div id="motion-pod">POD</div>
+            <div>
+              <p id="angles">Roll — · Pitch — · Yaw —</p>
+              <p>Illustrative tilt + gyro yaw integration</p>
+            </div>
+          </div>
+          <div class="analysis-values">
+            <div>
+              <strong id="turns">0</strong><span>Detected turn entries</span>
+            </div>
+            <div>
+              <strong id="window">0</strong><span>Samples in 0.5 s window</span>
+            </div>
+            <div>
+              <strong id="duration">0.0 s</strong><span>Session elapsed</span>
+            </div>
+          </div>
+          <p id="summary">No session data yet.</p>
+          <div class="note">
+            No ML accuracy claim. Acceleration affects tilt; yaw drifts without
+            a heading reference. A single IMU cannot reconstruct full-body
+            motion or validate skiing technique.
+          </div>
+        </section>
+        <section class="card pipeline">
+          <div class="section-head">
+            <h2>05 / Local data pipeline</h2>
+            <span id="flow-state">IDLE</span>
+          </div>
+          <div class="flow">
+            <span>Virtual IMU</span><b>→</b><span>Packet</span><b>→</b
+            ><span>Validate</span><b>→</b><span>Buffer</span><b>→</b
+            ><span>Features</span><b>→</b><span>Rules</span><b>→</b
+            ><span>Dashboard</span>
+          </div>
+          <p>
+            Implemented in this browser. Proposed: physical pod → BLE adapter →
+            same validation and analysis boundary. Cloud processing is not
+            implemented.
+          </p>
+        </section>
+        <section class="card roadmap">
+          <h2>06 / Integration roadmap</h2>
+          <div class="roadmap-items">
+            <div>
+              <strong>01 · Implemented</strong>
+              <p>
+                Seeded virtual IMU, typed schema, bounded processing, recording,
+                replay, local exports.
+              </p>
+            </div>
+            <div>
+              <strong>02 · Proposed</strong>
+              <p>
+                ESP32-S3 + BMI270 bench prototype, firmware clock, BLE
+                fragmentation, iPhone transport adapter.
+              </p>
+            </div>
+            <div>
+              <strong>03 · Unvalidated</strong>
+              <p>
+                Enclosure, cold-weather battery, waterproofing, antenna,
+                calibration and on-snow signal quality.
+              </p>
+            </div>
+            <div>
+              <strong>04 · Future research</strong>
+              <p>
+                Phone GPS, optional flash, pressure sensing, EMG; independent
+                reference measurements before coaching claims.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+      <footer>
+        Snowmate Motion Pod V0.1 · Software simulation · No manufactured or
+        validated physical hardware · No public deployment
+      </footer>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

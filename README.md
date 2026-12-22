@@ -1,10 +1,14 @@
 # Snowmate
 
-iPhone-first 单板滑雪应用。稳定 M1.0 已保存为 `v1.0.0`；当前分支准备 **M1.1 / 1.1.0 Demo Release Candidate**：owner 已通过功能演示阶段验收，并于 2026-12-22 授权在 CI 通过后合并（未经独立审批），不是生产版本。
+iPhone-first 单板滑雪应用。M1.0 已保存为 `v1.0.0`；**M1.1 / 1.1.0 Demo Release Candidate** 已于 2026-12-22 经 owner 授权合并到 main，并标记为 `v1.1.0`（未经独立审批），不是生产版本。
 
 M1.1 提供双语、地区偏好、七步本地身份、照片管理、40 人虚构资料库和持久化演示探索/配对。没有真实 Auth、云上传、真实互赞、AI、实时票价或 BLE。
 
 先看 [M1.1 审阅包](docs/design/review/m1.1/REVIEW.md)、[工程报告](docs/releases/M1.1_ENGINEERING_REPORT.md)、[验证记录](docs/testing/M1.1_VERIFICATION.md) 和 [仓库状态](docs/releases/REMOTE_STATUS.md)。M1.0 的 Day 1 文档与截图保留为历史材料。
+
+## Hardware Lab V0.1（独立软件模拟）
+
+桌面硬件原型位于 `apps/hardware-lab`，运行 `pnpm lab` 后访问 [本地 Hardware Lab](http://127.0.0.1:4174/lab/hardware)。包含交互式 3D 概念、传感器时序模拟、验证与规则分析、录制/回放、JSON/CSV 导出和英文演示模式。沿用淡粉色与花体品牌。硬件、BLE 和分析准确性均未实物验证；不代表 M1.2 已发布。完整说明见 [Hardware Lab 文档](docs/hardware-lab/README.md)。
 
 ## 启动
 
@@ -73,4 +77,4 @@ Trips、Prices、Coach、Community 仍是原有样例和局部临时交互，不
 
 VERSION 是应用版本来源，`pnpm version:sync` 同步 manifests，`pnpm version:check` 防止漂移。设置展示构建时的里程碑与 Git SHA。main 只接受 owner 已批准且通过 CI 的 PR；不自动合并、打最终标签、发布或开始下一里程碑。
 
-远端：[lmy666888/snow-mate](https://github.com/lmy666888/snow-mate)。M1.0 已推送；M1.1 在 feature/m1.1-social-identity 上审阅。无生产部署、无服务购买。
+远端：[lmy666888/snow-mate](https://github.com/lmy666888/snow-mate)。M1.0 与 M1.1 已合并到 main，标签为 `v1.0.0`、`v1.1.0`。无生产部署、无服务购买。
