@@ -2,7 +2,7 @@
 
 ## Implemented now
 - `@snowmate/shared-types`: Rider, TicketOffer, Stance, SkillLevel, DataOrigin, FeatureStage.
-- `@snowmate/sensor-protocol`: version 1.0.0, Vector3, MotionSample, SensorProvider interface. No implementation.
+- `@snowmate/sensor-protocol`: version 2.0.0, MotionSample (integer `timestampUs`), SpeedSample, SensorProvider, multi-node MotionSession with rider stance, and `validateNodeStreams`. No physical provider. Hardware Lab converts through `apps/hardware-lab/src/protocol-adapter.ts`.
 - SQL RPC `public.record_swipe(target uuid, decision text) → uuid | null`: authenticated JWT required; decision like/pass; null means no reciprocal match. Errors cover authentication, invalid swipe, unavailable rider. No mobile call exists.
 - Read helpers `is_blocked(uuid) → boolean`, `can_access_conversation(uuid) → boolean` are RLS internals, not a general identity lookup service.
 

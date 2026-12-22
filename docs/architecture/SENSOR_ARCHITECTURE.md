@@ -1,3 +1,5 @@
+> 2026-12-22 update: sensor-protocol is 2.0.0. Sessions hold `nodes` with placement `board`, `front_boot`, `waist` or `goggle`, each with its own sequence, clock, calibration and quality, plus rider stance. Hardware Lab uses the same integer microseconds and converts through an adapter. See [lab architecture](../hardware-lab/ARCHITECTURE.md). Statements below about protocol 1.0.0 are historical.
+
 > M1.1 update: sensor-protocol now also exports MotionSession, MotionEvent, MotionFeatures, CoachReport, CalibrationMetadata and DataOrigin. They include session/batch origin, protocol/algorithm/model versions, SI units, calibration/clock/quality/evidence metadata. No provider implementation or new analysis engine exists. The following M1.0 design rationale remains relevant; M1.2 100 Hz simulator is not authorized.
 
 # Sensor architecture — contract only before approval

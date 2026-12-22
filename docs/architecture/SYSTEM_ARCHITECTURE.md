@@ -12,7 +12,7 @@ Expo Router app routes
 
 AppProviders → GestureHandlerRootView → SafeAreaProvider → QueryClientProvider
 packages/shared-types → Rider, TicketOffer, Stance, SkillLevel, DataOrigin
-packages/sensor-protocol → version 1.0.0 and SensorProvider contract only
+packages/sensor-protocol → version 2.0.0 contracts and per-node stream checks; no provider
 supabase/migrations → essential schema and RLS (not linked to app)
 ```
 

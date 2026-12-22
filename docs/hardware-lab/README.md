@@ -2,6 +2,8 @@
 
 2026-12-03. Working local **software simulation**, not a production release or validated wearable. Isolated at `apps/hardware-lab` on `feature/hardware-lab-v0.1`, based on M1.1 commit `b7fda49900cdcf16f6a0eac8844e67f49eb801ca`. No existing product route, mobile behavior, release version, main branch, tag or approval record is replaced. Synced with main at v1.1.0 on 2026-12-22. This lab does not release M1.2.
 
+**Motion foundation update, 2026-12-22:** lab schema 0.2 uses integer microseconds, roll is tracked through balanced turns, device-clock error and jitter are tolerated, and an adapter targets `packages/sensor-protocol` 2.0.0.
+
 ## Run locally
 
 Use the actual checkout `/Users/mingyi/Projects/snowmate` (the former Documents/ChatGPT path does not exist).
@@ -14,7 +16,7 @@ pnpm lab
 
 Open http://127.0.0.1:4174/lab/hardware in a WebGL-capable desktop browser. The server binds only to loopback. `PORT=4175 pnpm lab` selects another port. Build happens at server startup; restart after changing source. Nothing is publicly deployed. The prototype has a standalone origin and does not alter Expo navigation or social storage. Requires Node 24 and the repository's pnpm 11.24.0. Three.js is bundled locally; no runtime CDN, API key, paid service or cloud connection.
 
-Connect virtual device → Start session → change scenario. Interrupt leaves the virtual sampling clock running; Reconnect reveals sequence gaps. Pause freezes simulation time. Reset applies rate/seed/disturbance configuration and discards the current memory recording. End session prevents further samples. Recording starts enabled; it records only packets accepted while enabled. Export before resetting or closing the tab. Limit: 60,000 recorded packets; reaching it ends the session. No persistence or import is claimed.
+Connect virtual device → Start session → stay on Stationary about 2 s to calibrate angles → change scenario. Turn labels work without calibration; roll and edge do not. Stance and speed reference apply on Reset. Interrupt leaves the virtual sampling clock running; Reconnect reveals sequence gaps. Pause freezes simulation time. Reset applies rate/seed/disturbance configuration and discards the current memory recording. End session prevents further samples. Recording starts enabled; it records only packets accepted while enabled. Export before resetting or closing the tab. Limit: 60,000 recorded packets; reaching it ends the session. No persistence or import is claimed.
 
 Replay sends recorded packets through a fresh pipeline at their original relative timing, preserving gaps. Replay recording restarts from the beginning; Pause stops replay. JSON includes configuration, calibration status, recorded packets and scenario/connection events. CSV exports packet data only, with unit-bearing column names, simulated origin and optional GPS columns. Current simulator does not generate phone GPS. Exports may describe unfinished sessions via `ended:false`.
 

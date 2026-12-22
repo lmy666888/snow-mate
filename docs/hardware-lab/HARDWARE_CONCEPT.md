@@ -2,6 +2,8 @@
 
 All dimensions, electrical choices, materials and placements are preliminary and unvalidated. No device manufactured. Visualization is conceptual geometry, not manufacturing CAD or PCB design.
 
+The lab simulates a board-fixed sensor. A boot or lower-leg pod would also measure ankle and boot movement, so its roll is not board edge angle.
+
 Mounting concept: adjustable textile strap around a boot or lower leg, enclosure nominal envelope **46 × 32 × 16 mm** for discussion only. A top shell sits above a proposed electronics board, battery and base strap. The exploded view separates logical parts rather than asserting a verified assembly stack. Antenna clearance near the body, boot mobility, retention under impact, waterproof seals, connector access and thermal behavior need design review. No ingress, impact, operating temperature or endurance rating is assigned.
 
 ## Preliminary bill of materials

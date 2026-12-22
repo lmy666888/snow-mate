@@ -1,3 +1,18 @@
+# Motion foundation verification — 2026-12-22
+
+Branch `fix/motion-engine-foundation`. Simulation and local PostgreSQL only; no physical sensor or remote Supabase was used.
+
+| Check                               | Before                                        | After                                                     |
+| ----------------------------------- | --------------------------------------------- | --------------------------------------------------------- |
+| Steady ideal carve at 20/30/45/60°  | Roll 0° at every angle; 45° and 60° irregular | Within 1°; labelled left or right turn                    |
+| 60 s linked turns, 60° peak         | RMSE 42.4°, max 60.0° (no noise)              | Speed-aided 0.47° / 0.91°; inertial-only 0.77° / 1.74°    |
+| 0.1% clock error, 6000 samples      | 5749 rejected                                 | 0 rejected                                                |
+| 1% clock error, 6000 samples        | 5974 rejected                                 | 0 rejected                                                |
+| ±4 ms jitter at 100 Hz, 300 samples | 123 rejected (one seed)                       | 0 rejected in 10 seeds                                    |
+| Client insert of `real_unverified`  | Denied                                        | Allowed for the owner; `real_verified` and updates denied |
+
+Unit tests: 28 lab tests. Database: 41 policy assertions. Full accuracy table and limits: [architecture](ARCHITECTURE.md).
+
 # Verification — 2026-12-03
 
 Local execution in `/Users/mingyi/Projects/snowmate`, branch `feature/hardware-lab-v0.1`. These are local results, not hosted GitHub CI or physical device evidence.

@@ -1,6 +1,6 @@
 # Database schema and authorization
 
-Migration: `supabase/migrations/202611230001_essential_foundation.sql`. Eleven essential tables implemented and tested on local PostgreSQL 17. No remote migration applied. Remaining entities below are designs, not existing database objects. All table primary keys are UUIDs; `profiles.id` is also the `auth.users.id` foreign key. Other implemented primary keys default to `gen_random_uuid()`.
+Migrations, applied in filename order: `202611230001_essential_foundation.sql` and `202612220001_motion_real_unverified.sql` in `supabase/migrations`. Eleven essential tables implemented and tested on local PostgreSQL 17. No remote migration applied. Remaining entities below are designs, not existing database objects. All table primary keys are UUIDs; `profiles.id` is also the `auth.users.id` foreign key. Other implemented primary keys default to `gen_random_uuid()`.
 
 ## Implemented entities
 | Table | Foreign keys / important fields | Constraints / access |
@@ -15,7 +15,7 @@ Migration: `supabase/migrations/202611230001_essential_foundation.sql`. Eleven e
 | blocks | blocker_id / blocked_id → profiles | Nonself, unique direction; blocker-only select/insert/delete. Helpers inspect both directions. |
 | reports | reporter_id → profiles cascade; target_id → profiles set null; reason | Reporter-only insert/read; moderation queue must use server authority. No client status or admin privilege. |
 | resorts | name, region, country_code, official_url | Unique name/region/country; authenticated read; catalog writes server-only. No seed resort rows in SQL. |
-| motion_sessions | owner_id → profiles; origin enum, protocol_version, started_at, ended_at | Owner-only read/delete; client can insert synthetic only. No client updates or promotion to verified. Real ingestion reserved for trusted server. |
+| motion_sessions | owner_id → profiles; origin enum, protocol_version, started_at, ended_at | Owner-only read/delete; client can insert own synthetic or real_unverified sessions. No client updates, so origin cannot change after insert; real_verified is server-only. The label is the client's claim and is not proof of measurement. Real ingestion reserved for trusted server. |
 
 All other implemented FKs cascade on referenced deletion. Reports lose target identity on target deletion. Messages and match graphs cascade with account profile deletion; deletion of the Auth identity requires a future trusted account-deletion workflow rather than a direct client profile delete.
 
