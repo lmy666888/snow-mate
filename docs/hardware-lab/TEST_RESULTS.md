@@ -1,3 +1,18 @@
+# M1.2 bench prototype verification — 2026-12-22
+
+Branch `feature/m1.2-sensor-node`. **No physical hardware was used.** Every hardware measurement in the [bench guide](BENCH_GUIDE.md) is untested.
+
+| Check | Result |
+| --- | --- |
+| Firmware build, `pio run` | Passed; RAM 42%, flash 11% |
+| Host tests of log format, clock, calibration and queue | Passed, with undefined-behavior checks |
+| Parser: normal, truncated, CRC error, lost samples, timestamp wrap | 10 tests passed on fixtures from the firmware encoder |
+| Lab import, unit and UI | Origin label, gap handling and bad files covered; synthetic input only |
+| Two-hour-sized generated log (28 MB, 1.44 million samples) | Parsed and reported in about 0.3 s on the development Mac |
+| Bias drift, gravity, 90° turn, two-hour loss, power cut | Untested |
+
+The IMU reading, SD writing and task scheduling in `src/main.cpp` are compiled but have no automated test.
+
 # Motion foundation verification — 2026-12-22
 
 Branch `fix/motion-engine-foundation`. Simulation and local PostgreSQL only; no physical sensor or remote Supabase was used.
