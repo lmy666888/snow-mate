@@ -20,3 +20,4 @@ coverage/
 *.pfx
 *.mobileprovision
 apps/mobile/src/generated/build.json
+.pio/
