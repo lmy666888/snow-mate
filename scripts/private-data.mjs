@@ -51,9 +51,12 @@ export function privateDataProblem(path, data) {
  if (VIDEO.test(path) || isVideo(data)) {
   return videoFixtures.get(path) === createHash('sha256').update(data).digest('hex') ? null : 'video';
  }
+ const start = data.subarray(0, 64).toString('latin1');
+ if (start.startsWith('<!-- snowmate.ml_report -->') || /^tree\r?\nversion=v\d/.test(start)) return 'model or evaluation report';
  if (/\.(json|jsonl|ndjson|csv|txt)$/i.test(path)) {
   const text = data.toString('utf8');
   if (/"schema"\s*:\s*"snowmate\.(ride|training)"/.test(text)) return 'ride labels';
+  if (/"schema"\s*:\s*"snowmate\.ml_report"/.test(text)) return 'model or evaluation report';
   if (/"origin"\s*:\s*"real_/.test(text) || /(^|,)real_(un)?verified(,|\r?$)/m.test(text)) return 'measured session';
  }
  return null;

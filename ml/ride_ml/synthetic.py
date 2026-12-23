@@ -121,7 +121,7 @@ def make_ride(number, rider, stance, actions, rng, seconds=4):
         side = -1 if "heel" in action else 1
         wave = np.sin(2 * np.pi * (1 + code % 5) * t + rng.uniform(0, 6))
         a = np.column_stack(
-            [0.2 * code + wave, side * (1 + 0.3 * code) * style, STANDARD_GRAVITY + wave]
+            [0.2 * code + wave, side * (1 + 0.3 * code) * style + 0 * t, STANDARD_GRAVITY + wave]
         )
         g = np.column_stack([side * wave * style, 0.1 * code * wave, side * 0.5 + 0 * t])
         acceleration.append(a + rng.normal(0, 0.4, a.shape))
