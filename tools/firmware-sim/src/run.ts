@@ -5,10 +5,19 @@ import { scenarios } from "./scenarios";
 import { simulate } from "./renode";
 import { problems, summarise } from "./summary";
 
+// `--shard=1/4` runs every fourth CI scenario, so that CI can split them.
+const [shard, shards] = (
+  process.argv.find((a) => a.startsWith("--shard="))?.slice(8) ?? "1/1"
+)
+  .split("/")
+  .map(Number);
+if (!(shard >= 1 && shard <= shards)) throw new Error("Use --shard=1/4");
 const names = process.argv.slice(2).filter((a) => !a.startsWith("--")),
   all = Object.keys(scenarios),
   chosen = process.argv.includes("--ci")
-    ? all.filter((n) => scenarios[n].ci)
+    ? all
+        .filter((n) => scenarios[n].ci)
+        .filter((_, i) => i % shards === shard - 1)
     : names.length
       ? names
       : all,

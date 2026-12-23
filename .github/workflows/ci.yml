@@ -64,6 +64,10 @@ jobs:
         run: pio run -d firmware/motion-pod
   simulation:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/4', '2/4', '3/4', '4/4']
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -95,7 +99,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/renode.tar.gz" -C "$RUNNER_TEMP/renode" --strip-components=1
           echo "RENODE=$RUNNER_TEMP/renode/renode" >> "$GITHUB_ENV"
       - name: Run the short scenarios
-        run: PLATFORMIO_CORE_DIR="$HOME/.platformio" pnpm sim --ci
+        run: PLATFORMIO_CORE_DIR="$HOME/.platformio" pnpm sim --ci --shard=${{ matrix.shard }}
   hardware:
     runs-on: ubuntu-latest
     timeout-minutes: 15
