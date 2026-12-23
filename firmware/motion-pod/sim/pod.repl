@@ -1,0 +1,69 @@
+// The parts of the XIAO nRF52840 Sense that the firmware and its bootloader
+// use, with Renode 1.17.1 models or, named Pod..., those in models/. Written out instead of including Renode's
+// nrf52840.repl, which downloads a register file on every start.
+flash: Memory.MappedMemory @ sysbus 0x0
+    size: 0x100000
+
+ram: Memory.MappedMemory @ sysbus 0x20000000
+    size: 0x40000
+
+// FICR and UICR. run.ts fills in the fields that are read.
+info: Memory.MappedMemory @ sysbus 0x10000000
+    size: 0x2000
+
+nvic: IRQControllers.NVIC @ sysbus 0xE000E000
+    -> cpu@0
+
+cpu: CPU.CortexM @ sysbus
+    cpuType: "cortex-m4f"
+    nvic: nvic
+    PerformanceInMips: 64
+
+clock: Miscellaneous.NRF_CLOCK @ sysbus 0x40000000
+    -> nvic@0
+
+gpiote: GPIOPort.PodGpiote @ sysbus 0x40006000
+    port0: gpio0
+    port1: gpio1
+    -> nvic@6
+
+timer2: Timers.NRF52840_Timer @ sysbus 0x4000A000
+    numberOfEvents: 4
+    -> nvic@10
+
+rtc0: Timers.PodRtc @ sysbus 0x4000B000
+    -> nvic@11
+
+rng: Miscellaneous.NRF52840_RNG @ sysbus 0x4000D000
+    -> nvic@13
+
+rtc1: Timers.PodRtc @ sysbus 0x40011000
+    -> nvic@17
+
+nvmc: Miscellaneous.PodNvmc @ sysbus 0x4001E000
+
+usbd: USB.PodUsbd @ sysbus 0x40027000
+    -> nvic@39
+
+// Pins as in the board's variant.cpp: D1 P0.03, D2 P0.28, D3 P0.29, D6 P1.11.
+gpio0: GPIOPort.NRF52840_GPIO @ sysbus 0x50000500
+    3 -> spim3@0
+    29 -> spim3@1
+
+gpio1: GPIOPort.NRF52840_GPIO @ sysbus 0x50000800
+
+spim3: SPI.PodSpim @ sysbus 0x4002F000
+    imu: imu
+    card: card
+    -> nvic@47
+
+imu: SPI.PodImu @ sysbus 0x60000000
+    -> gpio0@28
+
+card: SPI.PodCard @ sysbus 0x60001000
+
+rig: Miscellaneous.PodRig @ sysbus 0x60002000
+    imu: imu
+    card: card
+    bus: spim3
+    0 -> gpio1@11

@@ -33,15 +33,27 @@
     "ml:golden": "tsx scripts/ml-golden.ts",
     "ml:test": ".local/ml/bin/python -m unittest discover -s ml/tests -t ml",
     "ml:evaluate": "PYTHONPATH=ml .local/ml/bin/python -m ride_ml",
+    "hardware:export": "bash hardware/motion-pod/export.sh",
+    "hardware:check": "node hardware/motion-pod/check.mjs",
+    "hardware:test": "node --test hardware/motion-pod/check.test.mjs",
+    "hardware:timing": "node hardware/motion-pod/timing/render.mjs",
     "firmware:test": "bash firmware/motion-pod/host/run.sh",
-    "firmware:build": "pio run -d firmware/motion-pod"
+    "firmware:build": "pio run -d firmware/motion-pod",
+    "sim:build": "pio run -d firmware/motion-pod -e simulation",
+    "sim": "tsx tools/firmware-sim/src/run.ts",
+    "sim:publish": "tsx tools/firmware-sim/src/publish.ts",
+    "sim:test": "pnpm --filter @snowmate/firmware-sim test",
+    "sim:typecheck": "pnpm --filter @snowmate/firmware-sim typecheck"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",
     "@types/node": "^24.19.2",
     "eslint": "^9.39.0",
     "eslint-config-expo": "~58.0.0",
+    "json5": "2.2.3",
+    "onml": "2.5.0",
     "prettier": "^3.10.1",
-    "tsx": "^4.20.0"
+    "tsx": "^4.20.0",
+    "wavedrom": "3.11.1"
   }
 }

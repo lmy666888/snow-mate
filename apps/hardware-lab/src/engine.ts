@@ -93,7 +93,8 @@ export interface FutureBleAdapter {
   schemaVersion: string;
 }
 export interface Config {
-  hz: 25 | 50 | 100;
+  /** 200 is the pod's rate, used for firmware simulation input. */
+  hz: 25 | 50 | 100 | 200;
   seed: number;
   noise: number;
   drift: number;
