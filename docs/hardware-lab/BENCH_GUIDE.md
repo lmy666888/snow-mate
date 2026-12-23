@@ -138,10 +138,12 @@ pnpm motion-log still /Volumes/你的卡名/LOG00001.SMB
 转换为 `sensor-protocol` 格式。设备没有日历时钟，也不知道你的站姿，所以这两项要自己填：
 
 ```sh
-pnpm motion-log export /Volumes/你的卡名/LOG00001.SMB --started-at 2026-12-22T10:00:00Z --stance Regular --out LOG00001.json
+pnpm motion-log export /Volumes/你的卡名/LOG00001.SMB --started-at 2026-12-22T10:00:00Z --stance Regular --out data/LOG00001.json
 ```
 
 图形回放：运行 `pnpm lab`，打开 http://127.0.0.1:4174/lab/hardware ，在 **06 / Pod recording** 中选择文件。右上角应显示 **REAL · UNVERIFIED**，表示数据来自传感器，但准确性没有验证过。
+
+真实记录和导出的文件都放在仓库根目录的 `data/`（没有就先运行 `mkdir -p data`），它不会被提交。对照视频打标签见[数据集说明](RIDE_DATASET.md)。
 
 ## 8. 故障排查
 

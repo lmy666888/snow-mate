@@ -1,0 +1,60 @@
+// Rejects ride data in this public repository. Content is checked as well as
+// the name, so a renamed recording is still caught.
+import { createHash } from 'node:crypto';
+
+const SMB_FIXTURE = /^tools\/motion-log\/tests\/fixtures\/[a-z-]+\.smb$/;
+// Generated test clips, pinned by hash so that no other video can replace them.
+const videoFixtures = new Map([
+ ['apps/hardware-lab/tests/fixtures/synthetic-ride.webm', '17cc01b13a4996fde6b8f5a17fb23d9d84d5b415863037f44f5ad7928ec35f47'],
+]);
+const VIDEO = /\.(mp4|mov|m4v|webm|mkv|avi|3gp|mts|insv|hevc)$/i;
+// Signed consent forms and photos of riders arrive as these.
+const DOCUMENT = /\.(pdf|docx?|docm|dotx?|xlsx?|xlsm|pptx?|pptm|od[tsp]|rtf|pages|numbers|zip|7z|rar|tar|t?gz|tgz|bz2|xz|zst)$/i;
+const IMAGE = /\.(png|jpe?g|jfif|gif|webp|bmp|tiff?|heic|heif|avif|svg|ico|psd|dng|cr[23]|nef|arw|jp2|jxl)$/i;
+// The image folders of this repository, each with the one type it holds.
+const imageFolders = [
+ [/^apps\/mobile\/assets\/images\/[^/]+\.jpg$/, 'jpg'],
+ [/^docs\/design\/review\/(day1|m1\.1|m1\.1-release)\/[^/]+\.png$/, 'png'],
+ [/^docs\/hardware-lab\/[^/]+\.png$/, 'png'],
+];
+const documentHeaders = ['d0cf11e0a1b11ae1', '504b0304', '504b0506', '504b0708', '1f8b08', '377abcaf271c', '526172211a07', 'fd377a585a00', '28b52ffd'];
+const HEIF = /^ftyp(hei[cxms]|hev[cxms]|mif1|msf1|avi[fs])$/;
+
+
+function isVideo(data) {
+ return data.subarray(4, 8).toString('latin1') === 'ftyp' || data.subarray(0, 4).toString('hex') === '1a45dfa3';
+}
+function isDocument(data) {
+ const hex = data.subarray(0, 8).toString('hex'), start = data.subarray(0, 64).toString('latin1');
+ return documentHeaders.some((h) => hex.startsWith(h)) || /^(\xef\xbb\xbf)?\s*(%PDF-|\{\\rtf)/.test(start) || /^BZh[1-9]1AY&SY/.test(start) || data.subarray(257, 262).toString('latin1') === 'ustar';
+}
+/** The type found in the content, or null. */
+function imageType(data) {
+ const hex = data.subarray(0, 8).toString('hex'), start = data.subarray(0, 12).toString('latin1');
+ if (hex === '89504e470d0a1a0a') return 'png';
+ if (hex.startsWith('ffd8ff')) return 'jpg';
+ if (HEIF.test(start.slice(4)) || /^GIF8|^8BPS|^RIFF[^]{4}WEBP/.test(start) || /^(49492a00|4d4d002a)/.test(hex)) return 'other';
+ if (start.startsWith('BM') && data.length >= 6 && data.readUInt32LE(2) === data.length) return 'other';
+ return /^\s*(<\?xml[^>]*>\s*)?<svg[\s>/]/.test(data.subarray(0, 512).toString('utf8')) ? 'other' : null;
+}
+export function privateDataProblem(path, data) {
+ if (/^data\//i.test(path)) return 'private ride data directory';
+ if (/\.smb$/i.test(path) || data.subarray(0, 4).toString('latin1') === 'SMB1') {
+  // Byte 41 of a log is its source: 1 means generated on a PC.
+  return SMB_FIXTURE.test(path) && data[41] === 1 ? null : 'sensor recording';
+ }
+ if (DOCUMENT.test(path) || isDocument(data)) return 'document or archive';
+ const type = imageType(data);
+ if (IMAGE.test(path) || type) {
+  return imageFolders.some(([folder, expected]) => folder.test(path) && type === expected) ? null : 'image';
+ }
+ if (VIDEO.test(path) || isVideo(data)) {
+  return videoFixtures.get(path) === createHash('sha256').update(data).digest('hex') ? null : 'video';
+ }
+ if (/\.(json|jsonl|ndjson|csv|txt)$/i.test(path)) {
+  const text = data.toString('utf8');
+  if (/"schema"\s*:\s*"snowmate\.(ride|training)"/.test(text)) return 'ride labels';
+  if (/"origin"\s*:\s*"real_/.test(text) || /(^|,)real_(un)?verified(,|\r?$)/m.test(text)) return 'measured session';
+ }
+ return null;
+}

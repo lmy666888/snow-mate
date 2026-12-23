@@ -32,6 +32,9 @@ importers:
       '@snowmate/motion-log':
         specifier: workspace:*
         version: link:../../tools/motion-log
+      '@snowmate/ride-dataset':
+        specifier: workspace:*
+        version: link:../../packages/ride-dataset
       '@snowmate/sensor-protocol':
         specifier: workspace:*
         version: link:../../packages/sensor-protocol
@@ -139,6 +142,16 @@ importers:
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
+
+  packages/ride-dataset:
+    dependencies:
+      '@snowmate/sensor-protocol':
+        specifier: workspace:*
+        version: link:../sensor-protocol
+    devDependencies:
+      typescript:
+        specifier: ~5.9.2
+        version: 5.9.3
 
   packages/sensor-protocol: {}
 
