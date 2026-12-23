@@ -16,7 +16,7 @@ Milestones and SemVer are separate identifiers. A published tag is immutable.
 - Hardware Lab imports pod logs, labelled `REAL · UNVERIFIED`.
 - Ride dataset format 1.0.0 with anonymous codes, 14 actions and a consent gate for training export.
 - Ride annotation page: aligns a pod log with a video from knocks on the board, with keyboard labelling, undo and local saving.
-- Recordings, videos and ride labels are ignored by git and rejected by the security scan.
+- Recordings, videos and ride labels are ignored by git and rejected by the security scan, as are documents, archives and photos outside the image folders. An optional pre-push hook runs the scan.
 - Chinese bench guide with wiring, checks and an empty measurement checklist.
 
 ### Changed

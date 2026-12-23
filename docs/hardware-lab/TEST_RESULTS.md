@@ -8,7 +8,10 @@ Branch `feature/m1.2-ride-dataset`. **Synthetic data only.** No real board, knoc
 | Knock detection on generated riding, single impacts, two or four knocks | No false candidates; both real groups found in every run |
 | Annotation page in Chromium with a generated clip | Alignment, keyboard, undo, reload, import and export passed |
 | Consent | Export refused when missing or withdrawn, in the library and the page |
-| Private data scan | Real logs, renamed logs, videos and labels rejected, also in history |
+| Training export with weak alignment | Refused for one end only, a single mark at either end, residual over one frame (video) or 10 ms (node) |
+| Labels after an alignment change | Marked for review, never moved; undo restores them; export refused until each is confirmed |
+| Private data scan | Real logs, videos, labels, documents, archives and photos rejected, also renamed, in history and under non-ASCII names |
+| Pre-push hook | Stops a push to a local test remote |
 | Real knocks, iPhone video, Safari | Untested |
 
 # M1.2 bench prototype verification — 2026-12-22
