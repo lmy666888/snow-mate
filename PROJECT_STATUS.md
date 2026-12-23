@@ -11,7 +11,8 @@
 - GitHub：https://github.com/lmy666888/snow-mate 。最新分支、SHA、PR 和 CI 记录见 docs/releases/REMOTE_STATUS.md；功能/风险见 M1.1_ENGINEERING_REPORT.md。
 - 所有开发/测试仅使用本地演示资料与授权库存素材，无生产部署、付款或真实消息发送。M1.2 指令已收到，其前置条件（M1.1 已批准并合并）已于 2026-12-22 满足；owner 同日授权启动 M1.2，范围改为“真实传感器采集”；M1.3（行程、票价、社区）暂停，M2.0 未开始。
 - M1.2 第一步：单节点桌面原型的固件可编译，日志解析和 Hardware Lab 导入已实现；**没有任何真机测试结果**。见 `docs/hardware-lab/BENCH_GUIDE.md`。
-- M1.2 数据集准备：滑行数据格式、敲板时间对齐和标注页已实现，只用合成数据验证。训练导出后的评估框架和采集手册尚未开始；完成前不采集真人数据。见 `docs/hardware-lab/RIDE_DATASET.md`。
+- M1.2 数据集准备：滑行数据格式、敲板时间对齐和标注页已实现，只用合成数据验证。见 `docs/hardware-lab/RIDE_DATASET.md`。
+- M1.2 离线评估框架（`ml/`）和采集手册已写好，**没有任何真实数据或真实成绩**。防水盒版本通过桌面测试、雪场同意、同意书经专业人士审阅之前，不采集真人数据。见 `docs/hardware-lab/COLLECTION_GUIDE.md`。
 
 ## Hardware Lab V0.1 — 2026-12-03
 

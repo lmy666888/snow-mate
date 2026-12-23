@@ -1,0 +1,5 @@
+# Direct dependencies. Regenerate ml/requirements.txt after a change:
+# uv pip compile ml/requirements.in -o ml/requirements.txt --universal --python-version 3.13 --generate-hashes
+numpy==2.5.5
+scikit-learn==1.10.0
+lightgbm==4.7.0

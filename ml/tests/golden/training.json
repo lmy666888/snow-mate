@@ -1,0 +1,79 @@
+{
+ "version": "1.0.0",
+ "actions": [
+  "heel_sideslip",
+  "heel_falling_leaf",
+  "toe_sideslip",
+  "toe_falling_leaf",
+  "edge_change_heel_to_toe",
+  "edge_change_toe_to_heel",
+  "linked_turn_heel",
+  "linked_turn_toe",
+  "carve_heel",
+  "carve_toe",
+  "straight_glide",
+  "fall",
+  "stationary",
+  "other"
+ ],
+ "ride": {
+  "id": "pod-1-0000abcd",
+  "origin": "synthetic",
+  "rider": {
+   "id": "R001",
+   "level": "beginner"
+  },
+  "stance": "Regular",
+  "conditions": {
+   "snow": "groomed",
+   "slope": "green"
+  },
+  "equipment": {
+   "board": "Test board",
+   "boardLengthCm": 150,
+   "boots": null
+  },
+  "consent": {
+   "status": "granted",
+   "recordedOn": "2026-12-22",
+   "formVersion": "test-1"
+  },
+  "nodes": [
+   {
+    "deviceId": "pod-1",
+    "logSessionId": "0000abcd",
+    "logFile": "LOG00001.SMB",
+    "placement": "board",
+    "nominalHz": 200,
+    "startUs": 0,
+    "endUs": 60000000,
+    "sync": []
+   }
+  ],
+  "videoAlignment": {
+   "status": "offset_and_drift",
+   "driftPpm": 1.3329778725257313,
+   "maxResidualUs": 6699.9911134801805,
+   "residualsMeaningful": true,
+   "warnings": []
+  },
+  "labels": [
+   {
+    "id": "L1",
+    "startUs": 10000000,
+    "endUs": 12000000,
+    "action": "heel_sideslip",
+    "quality": 3,
+    "annotator": "A001"
+   },
+   {
+    "id": "L2",
+    "startUs": 12000000,
+    "endUs": 14000000,
+    "action": "toe_sideslip",
+    "quality": null,
+    "annotator": "A001"
+   }
+  ]
+ }
+}

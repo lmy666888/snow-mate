@@ -1,3 +1,16 @@
+# M1.2 evaluation pipeline verification — 2026-12-22
+
+Branch `feature/m1.2-ml-eval`. **Synthetic data only. No score here describes real riding.**
+
+| Check | Result |
+| --- | --- |
+| Python log parser against the TypeScript parser, all 5 fixtures | Identical fields and byte-identical arrays, including CRC error, lost samples and wrap |
+| Windows across lost samples | None |
+| Riders in both training and test data, 2 to 40 riders | None |
+| Goofy ride and its Regular mirror image | Same features |
+| Whole pipeline on generated rides, run twice | Completed; identical report and model |
+| Real rides, real annotators, mounting direction | Untested |
+
 # M1.2 ride dataset verification — 2026-12-22
 
 Branch `feature/m1.2-ride-dataset`. **Synthetic data only.** No real board, knock, rider or phone video was used.
