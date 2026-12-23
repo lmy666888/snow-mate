@@ -55,6 +55,10 @@ class DatasetTest(unittest.TestCase):
         (loaded,) = self.load([ride(session=1)], logs=logs)
         self.assertEqual(loaded.log.header.session_id, "00000001")
 
+    def test_a_damaged_log_is_named_and_macos_companions_are_skipped(self):
+        self.load([ride()], logs={"a.SMB": log(), "._a.SMB": b"AppleDouble"})
+        self.refuse("bad.SMB: Not a motion log", [ride()], logs={"bad.SMB": b"x" * 512})
+
     def test_a_log_that_does_not_belong_is_refused(self):
         self.refuse("no log for device POD-SYNTH, session 00000002", [ride(session=2)])
         changed = ride()

@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from .smb import BLOCK, Log, parse_header, parse_log
+from .smb import BLOCK, Log, LogError, parse_header, parse_log
 
 SCHEMA = "snowmate.training"
 VERSION = "1.0.0"
@@ -178,10 +178,14 @@ def index_logs(folder):
     """Finds logs by what they contain. File names are not trusted."""
     found = {}
     for path in sorted(Path(folder).rglob("*")):
-        if path.suffix.lower() != ".smb" or not path.is_file():
+        # macOS adds "._" companions when copying from a card.
+        if path.suffix.lower() != ".smb" or path.name.startswith("._"):
             continue
         with path.open("rb") as file:
-            header = parse_header(file.read(BLOCK))
+            try:
+                header = parse_header(file.read(BLOCK))
+            except LogError as error:
+                raise DatasetError(f"{path}: {error}") from error
         key = (header.device_id, header.session_id)
         if key in found and found[key].read_bytes() != path.read_bytes():
             raise DatasetError(f"{path} and {found[key]} are the same recording but differ")
