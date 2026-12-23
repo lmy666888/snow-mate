@@ -17,6 +17,8 @@ Milestones and SemVer are separate identifiers. A published tag is immutable.
 - Ride dataset format 1.0.0 with anonymous codes, 14 actions and a consent gate for training export.
 - Ride annotation page: aligns a pod log with a video from knocks on the board, with keyboard labelling, undo and local saving.
 - Recordings, videos and ride labels are ignored by git and rejected by the security scan, as are documents, archives and photos outside the image folders. An optional pre-push hook runs the scan.
+- `ml/`: offline evaluation of two baselines on riders they were not trained on. Tested on synthetic data only.
+- Chinese collection guide with a consent template, filming, safety, labelling standards and daily checks.
 - Chinese bench guide with wiring, checks and an empty measurement checklist.
 
 ### Changed
