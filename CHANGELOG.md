@@ -20,6 +20,9 @@ Milestones and SemVer are separate identifiers. A published tag is immutable.
 - `ml/`: offline evaluation of two baselines on riders they were not trained on. Tested on synthetic data only.
 - Chinese collection guide with a consent template, filming, safety, labelling standards and daily checks.
 - Chinese bench guide with wiring, checks and an empty measurement checklist.
+- Bench prototype schematic in KiCad, checked against the firmware's pins, with timing diagrams, a power estimate and an on-snow concept sketch. Nothing has been built.
+- Firmware simulation in Renode with IMU and card models, fault injection and power cuts. Its logs are always marked synthetic.
+- Hardware Lab Simulation page, and published part sizes in the 3D model.
 
 ### Changed
 
