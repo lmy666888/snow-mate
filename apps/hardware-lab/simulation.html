@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Snowmate · Firmware simulation</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/simulation.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <span class="brand">Snowmate</span
+        ><span class="divider">/</span> SIMULATION
+      </div>
+      <div class="header-actions">
+        <strong class="badge">● SIMULATED FIRMWARE RUN</strong
+        ><a class="link" href="/lab/hardware">Hardware Lab</a>
+      </div>
+    </header>
+    <main class="simulation">
+      <section class="card">
+        <div class="section-head">
+          <h2>01 / Firmware runs</h2>
+          <span class="badge">NOT A HARDWARE TEST</span>
+        </div>
+        <p>
+          The pod's firmware, built for simulation, ran in Renode against models
+          of the IMU and the card. Its input was the Lab's carving simulator.
+          The log it wrote was compared with that input sample by sample. No
+          real board, sensor or card was involved.
+        </p>
+        <div class="run-picker">
+          <label>Scenario<select id="run"></select></label>
+        </div>
+        <p id="run-issue" class="note" hidden></p>
+        <dl id="run-facts"></dl>
+        <div id="timeline"></div>
+        <p class="hint">
+          Each step shows the highest value inside it. Dashed lines are injected
+          faults and button presses.
+        </p>
+        <details>
+          <summary>Timeline as a table</summary>
+          <div class="table-scroll"><table id="timeline-table"></table></div>
+        </details>
+        <h3>All scenarios</h3>
+        <div class="table-wide"><table id="runs-table"></table></div>
+      </section>
+      <section class="card">
+        <div class="section-head">
+          <h2>02 / Schematic</h2>
+          <span class="badge">NOT BUILT YET</span>
+        </div>
+        <p>
+          Bench prototype. A script checks every connection against the
+          firmware's pin constants and the wiring guide.
+        </p>
+        <a href="/drawings/schematic-bench.png"
+          ><img
+            src="/drawings/schematic-bench.png"
+            alt="Schematic of the bench prototype"
+        /></a>
+        <h3>On-snow version</h3>
+        <p>
+          <strong>CONCEPT.</strong> No battery, protection circuit, switch or
+          enclosure has been chosen. Do not build this.
+        </p>
+        <a href="/drawings/schematic-on-snow-concept.png"
+          ><img
+            src="/drawings/schematic-on-snow-concept.png"
+            alt="Concept sketch of the on-snow version"
+        /></a>
+      </section>
+      <section class="card">
+        <div class="section-head"><h2>03 / Timing</h2></div>
+        <p>
+          Where each number comes from is listed in
+          <code>hardware/motion-pod/README.md</code>.
+        </p>
+        <img src="/drawings/sampling.svg" alt="Ten samples trigger one read" />
+        <img
+          src="/drawings/chip-select.svg"
+          alt="The IMU and the card take turns on the SPI bus"
+        />
+        <img
+          src="/drawings/stall-1s.svg"
+          alt="The card stalls for one second"
+        />
+        <img
+          src="/drawings/power-cut.svg"
+          alt="What is lost when the power is cut"
+        />
+      </section>
+    </main>
+    <script type="module" src="/simulation.js"></script>
+  </body>
+</html>

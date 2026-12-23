@@ -11,6 +11,25 @@ const files = {
   "/lab/annotate": ["annotate.html", "text/html"],
   "/annotate.js": ["annotate.js", "text/javascript"],
   "/annotate.css": ["annotate.css", "text/css"],
+  "/lab/simulation": ["simulation.html", "text/html"],
+  "/simulation.js": ["simulation.js", "text/javascript"],
+  "/simulation.css": ["simulation.css", "text/css"],
+  ...Object.fromEntries(
+    [
+      "schematic-bench.png",
+      "schematic-on-snow-concept.png",
+      "sampling.svg",
+      "chip-select.svg",
+      "stall-1s.svg",
+      "power-cut.svg",
+    ].map((name) => [
+      `/drawings/${name}`,
+      [
+        `drawings/${name}`,
+        name.endsWith(".svg") ? "image/svg+xml" : "image/png",
+      ],
+    ]),
+  ),
   "/Allura-Regular.ttf": ["Allura-Regular.ttf", "font/ttf"],
 };
 createServer(async (req, res) => {

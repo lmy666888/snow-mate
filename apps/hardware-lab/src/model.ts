@@ -18,16 +18,29 @@ export function mountModel(host: HTMLElement) {
   scene.add(light);
   const group = new THREE.Group();
   scene.add(group);
-  const specs: [string, number[], number[], number][] = [
-    ["Enclosure", [2.4, 0.45, 3.5], [0, 0.65, 0], 0xc798b5],
-    ["Adjustable strap", [3.5, 0.17, 1.3], [0, -0.55, 0], 0x735969],
-    ["Li-Po battery", [1.6, 0.22, 2], [0, -0.15, 0.3], 0xdac6d4],
-    ["XIAO nRF52840 Sense", [1.55, 0.12, 1.4], [0, 0.15, -0.35], 0x638b7a],
-    ["ICM-45686", [0.4, 0.16, 0.4], [0.5, 0.3, 0.55], 0x423543],
-    ["Antenna keep-out", [0.7, 0.1, 0.5], [-0.5, 0.3, -0.8], 0xc4a875],
-    ["Charging interface", [0.65, 0.23, 0.3], [0, -0.15, 1.62], 0x81778a],
-  ];
-  const meshes = specs.map(([name, size, pos, color]) => {
+  // Sizes in millimetres, x by height by z. The boards and the sensor use their
+  // makers' figures (sources in HARDWARE_CONCEPT.md). Marked heights are not
+  // published and only drawn; enclosure, strap, battery, antenna and connector
+  // are concepts.
+  const PER_MM = 3.5 / 46,
+    specs: [string, number[], number[], number][] = [
+      ["Enclosure", [32, 6, 46], [0, 0.65, 0], 0xc798b5],
+      ["Adjustable strap", [46, 2.2, 17], [0, -0.55, 0], 0x735969],
+      ["Li-Po battery", [21, 2.9, 26], [0, -0.3, 0], 0xdac6d4],
+      [
+        "XIAO nRF52840 Sense",
+        [17.8, 1.2 /* drawn */, 21],
+        [0, 0.32, 0.85],
+        0x638b7a,
+      ],
+      ["ICM-45686", [2.5, 0.81, 3], [0, 0.05, -0.1], 0x423543],
+      ["Antenna keep-out", [9, 1.3, 5], [0, 0.4, 1.45], 0xc4a875],
+      ["Charging interface", [9, 3, 7], [0, 0.42, 0.3], 0x81778a],
+      ["IMU board", [25.4, 1.6 /* drawn */, 42.9], [0, -0.05, 0], 0xa8566a],
+      ["microSD board", [25.4, 3.5, 22.8], [0, 0.32, -0.75], 0x4d6d96],
+    ];
+  const meshes = specs.map(([name, mm, pos, color]) => {
+    const size = mm.map((v) => v * PER_MM);
     const material = new THREE.MeshStandardMaterial({
       color,
       roughness: 0.45,
@@ -93,7 +106,8 @@ export function mountModel(host: HTMLElement) {
     meshes.forEach((mesh, i) => {
       const base = mesh.userData.base as number[];
       mesh.position.y =
-        base[1] + (value ? [1.8, -0.8, -0.3, 0.5, 1, 1.1, 0][i] : 0);
+        base[1] +
+        (value ? [1.9, -0.9, -0.5, 0.8, 0.35, 1.15, 0.95, 0, 0.8][i] : 0);
     });
   }
   function select(index: number) {
