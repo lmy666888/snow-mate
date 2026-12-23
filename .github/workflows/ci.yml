@@ -31,6 +31,9 @@ jobs:
       - run: pnpm test
       - run: pnpm motion-log:typecheck
       - run: pnpm motion-log:test
+      - run: pnpm sim:typecheck
+      - run: pnpm sim:test
+      - run: pnpm hardware:test
       - run: pnpm ride-dataset:typecheck
       - run: pnpm ride-dataset:test
       - run: pnpm ml:golden --check
@@ -59,6 +62,55 @@ jobs:
       - run: pip install platformio==6.2.0
       - name: Compile firmware
         run: pio run -d firmware/motion-pod
+  simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ runner.os }}-${{ hashFiles('firmware/motion-pod/platformio.ini') }}
+      - run: pip install platformio==6.2.0
+      - name: Compile the real and the simulation firmware
+        run: pio run -d firmware/motion-pod -e xiao_nrf52840_sense -e simulation
+      - name: Check that the two builds cannot be confused
+        env:
+          REQUIRE_FIRMWARE_BUILDS: '1'
+        run: pnpm sim:test
+      - name: Install Renode
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/renode.tar.gz" https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.linux-portable.tar.gz
+          echo "ac94177678f0ad8f76f0a95bb1b8ad666b448d9a71545b1a06c80b3a847f8d9c  $RUNNER_TEMP/renode.tar.gz" | sha256sum -c
+          mkdir "$RUNNER_TEMP/renode"
+          tar -xzf "$RUNNER_TEMP/renode.tar.gz" -C "$RUNNER_TEMP/renode" --strip-components=1
+          echo "RENODE=$RUNNER_TEMP/renode/renode" >> "$GITHUB_ENV"
+      - name: Run the short scenarios
+        run: PLATFORMIO_CORE_DIR="$HOME/.platformio" pnpm sim --ci
+  hardware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run KiCad's rules check and export the netlist
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work" -w /work \
+            kicad/kicad:10.0.8@sha256:3f4a01786dfbe803a65f345c3342b765db9add913f5e9448f8356793714ddc34 \
+            bash hardware/motion-pod/export.sh
+      - name: Compare the schematic with the firmware
+        run: node hardware/motion-pod/check.mjs
   ml:
     runs-on: ubuntu-latest
     timeout-minutes: 10
