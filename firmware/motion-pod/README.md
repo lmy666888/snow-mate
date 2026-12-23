@@ -25,7 +25,7 @@ Seeed publishes a PlatformIO platform with this exact board, and TDK's driver is
 
 ## Known limitations
 
-- Simulation found two problems that are not fixed yet: a full FIFO may go unnoticed, and a card stall over 2 s ends the recording. See [sim/README](sim/README.md).
+- A card stall over 2 s ends the recording, although the queue could hold about 20 s. See [sim/README](sim/README.md).
 - It is not known whether a failed read always consumes one FIFO frame. TDK's SPI code never reports a transfer error, so a bad frame is only recognized by its header, and the datasheet does not describe interrupted reads. The firmware assumes one frame is consumed. If not, seven or more failed reads in a row can add a false 65.5 ms gap (about 13 samples).
 
 ## Notes

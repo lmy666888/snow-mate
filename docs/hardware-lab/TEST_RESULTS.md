@@ -5,14 +5,14 @@ Branch `feature/m1.2-hardware-sim`. **SIMULATED FIRMWARE RUN. No physical hardwa
 | Check | Result |
 | --- | --- |
 | Unmodified firmware with the stock bootloader in Renode | Boots to idle |
-| Real build before and after adding the simulation option | Byte-identical |
+| Real build before and after adding the simulation option, before the FIFO fix | Byte-identical |
 | Schematic against firmware pins, wiring guide and simulated board | All 9 nets match; KiCad ERC has no errors or warnings |
 | 10 minutes and 2 hours of recording | No lost, wrong or mistimed sample |
 | Card stalls of 0.5, 1 and 2 s; 3 rejected writes; IMU clock 1% off | No lost, wrong or mistimed sample |
 | Card stall of 5 s | Recording stops; samples up to then are correct |
 | 36 bad frames | 36 reported missing |
 | 20 random power cuts, plus one inside each of 229 writes | Every log readable; at most 0.554 s lost |
-| Slow card, FIFO of 496 frames (inferred) | **Firmware problem:** 1,066 samples lost, 4 reported |
+| Slow card, FIFO of 496 frames (inferred) | 1,066 samples lost, 1,066 reported. Before the threshold fix only 4 were |
 | Real board, sensor, card, power and signals | Untested |
 
 # M1.2 evaluation pipeline verification — 2026-12-22

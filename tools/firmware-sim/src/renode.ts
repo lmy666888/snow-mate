@@ -95,7 +95,8 @@ export async function runRenode(script: string[], dir: string) {
     [...script, "rig Close", "card Close", "quit", ""].join("\n"),
   );
   const child = spawn(renode, ["--console", "--disable-xwt", "--plain", path], {
-    stdio: ["ignore", "pipe", "pipe"],
+    // An open stdin: at end of input Renode queues reads without limit and crashes after about 12 minutes.
+    stdio: ["pipe", "pipe", "pipe"],
   });
   let output = "";
   child.stdout.on("data", (d) => (output += d));

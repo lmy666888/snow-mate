@@ -97,9 +97,7 @@ export const scenarios: Record<string, Scenario> = {
     title: "Slow card, 550 ms per write for 30 s",
     seconds: 60,
     actions: slowCard,
-    expect: { reportedMissing: null, wrongSamples: true, dropsAtImu: true },
-    knownIssue:
-      "With a 496-frame FIFO the firmware never reaches its 'full' threshold of 500. Lost samples are under-counted, and every later sample has a wrong number and time.",
+    expect: { reportedMissing: null, dropsAtImu: true },
     ci: true,
   },
   "slow-card-512": {

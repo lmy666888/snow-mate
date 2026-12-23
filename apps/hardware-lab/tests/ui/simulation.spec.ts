@@ -10,8 +10,8 @@ test("simulation page: label, timeline, drawings and known problems", async ({
   await expect(page.getByText("SIMULATED FIRMWARE RUN")).toBeVisible();
   await expect(page.locator("#runs-table tbody tr")).toHaveCount(15);
 
-  await page.selectOption("#run", "slow-card");
-  await expect(page.locator("#run-issue")).toContainText("threshold of 500");
+  await page.selectOption("#run", "stall-5");
+  await expect(page.locator("#run-issue")).toContainText("gives up");
   await expect(page.locator(".strip")).toHaveCount(4);
   await expect(page.locator("#timeline")).toContainText("of 496");
   await page.locator("#timeline").hover();

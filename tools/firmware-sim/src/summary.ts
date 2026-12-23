@@ -121,8 +121,10 @@ export function problems(s: Summary, scenario: Scenario): string[] {
   same("bus conflicts", s.busConflicts, 0);
   if (!s.samples) found.push("no samples");
   // Unless a known issue says otherwise, the log must own up to every loss.
-  if (e.reportedMissing === null && !scenario.knownIssue)
-    same("missing in log", s.missingInLog, s.reportedMissing);
+  if (e.reportedMissing === null && !scenario.knownIssue) {
+    same("reported missing", s.reportedMissing, s.droppedByImu);
+    same("missing in log", s.missingInLog, s.droppedByImu);
+  }
   for (const cuts of [s.powerCuts, s.midWriteCuts])
     if (cuts) {
       same("readable after a cut", cuts.readable, cuts.count);
