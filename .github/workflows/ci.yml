@@ -104,4 +104,4 @@ jobs:
             echo "Applying $migration"
             psql -X -v ON_ERROR_STOP=1 -f "$migration"
           done
-          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/policies.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/policies.sql -f supabase/tests/social.sql
