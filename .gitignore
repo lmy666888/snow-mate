@@ -33,3 +33,8 @@ apps/mobile/src/generated/build.json
 .venv/
 __pycache__/
 *.pyc
+
+# KiCad's per-user state
+*.kicad_prl
+*-backups/
+fp-info-cache

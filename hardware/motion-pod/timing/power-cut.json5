@@ -1,0 +1,18 @@
+// One cell is 100 ms. Power fails in cell 13.
+{
+  signal: [
+    { name: "供电", wave: "1............0.." },
+    { name: "采样", wave: "p............l.." },
+    { name: "SD 写入数据块", wave: "z4.4.4.4.4.4.z.." },
+    { name: "同步（更新目录）", wave: "l..10...10...l..", node: "...A....B" },
+    {
+      name: "断电后能读到",
+      wave: "7.......9....x..",
+      data: ["已同步：一定在", "未同步：可能丢失"],
+    },
+  ],
+  edge: ["A<->B 500 ms"],
+  config: { hscale: 2 },
+  head: { text: "突然断电：丢的是最后一次同步之后的样本" },
+  foot: { text: "每格 100 ms。FIFO 和内存队列里的样本一定丢失" },
+}

@@ -1,0 +1,24 @@
+// Not to scale. Times are from one interrupt in the simulated run "short".
+{
+  signal: [
+    { name: "INT1", wave: "lH.l......l", node: ".A" },
+    { name: "IMU 片选 (D1)", wave: "h.l.....h..", node: "..B.....C" },
+    { name: "SD 片选 (D3)", wave: "h........lh", node: ".........DE" },
+    { name: "SCK 8 MHz", wave: "l.P.....lPl" },
+    {
+      name: "MOSI",
+      wave: "x.3.....x4x",
+      data: ["读状态、帧数、FIFO", "写 512 字节"],
+    },
+    {
+      name: "MISO",
+      wave: "z.5.....z6z",
+      data: ["10 帧，每帧 16 字节", "应答"],
+    },
+    { name: "同时选中两个：从不", wave: "l.........." },
+  ],
+  edge: ["A~>B 约 8 µs", "B<->C 约 0.33–0.6 ms", "D<->E 约 1.6 ms"],
+  config: { hscale: 3 },
+  head: { text: "IMU 与 SD 轮流使用同一条 SPI 总线（仿真测得）" },
+  foot: { text: "不按比例。片选在每次小读取之间会短暂拉高，图中合并为一段" },
+}
