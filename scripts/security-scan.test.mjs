@@ -58,6 +58,52 @@ test('a deleted recording is still found in the history', (t) => {
  assert.equal(result.status, 1);
  assert.match(result.stderr, /history [a-f0-9]{7}:LOG00001\.SMB: sensor recording/);
 });
+test('deleted files with non-ASCII or quoted names are found in the history', (t) => {
+ const { git, write, scan } = repo(t);
+ const files = { 'data/滑手.json': '{}', 'notes/滑手一号.json': '{"schema": "snowmate.ride"}', 'notes/say "hi".SMB': real, 'notes/tab\tname.mov': video };
+ for (const [file, data] of Object.entries(files)) write(file, data);
+ git('add', '-A'); git('commit', '-qm', 'add'); git('rm', '-qr', 'data', 'notes'); git('commit', '-qm', 'remove');
+ const result = scan();
+ assert.equal(result.status, 1);
+ for (const file of Object.keys(files)) assert.ok(new RegExp(`^history [a-f0-9]{7}:${file}: .* must not be committed$`, 'm').test(result.stderr), `${file}\n${result.stderr}`);
+});
+const png = Buffer.from('89504e470d0a1a0a0000000d', 'hex'), jpeg = Buffer.from('ffd8ffe000104a464946', 'hex');
+const heic = Buffer.from('\0\0\0\x18ftypheic', 'latin1'), zip = Buffer.from('504b030414000000', 'hex');
+const documents = [
+ ['docs/consent.pdf', 'x', 'document or archive'], ['docs/consent.DOCX', 'x', 'document or archive'], ['docs/riders.xlsx', 'x', 'document or archive'], ['backup.tar.gz', 'x', 'document or archive'],
+ ['docs/scan.bin', '%PDF-1.7\n', 'document or archive'], ['docs/renamed.md', zip, 'document or archive'], ['docs/old.dat', Buffer.from('d0cf11e0a1b11ae1', 'hex'), 'document or archive'], ['docs/a.dat', Buffer.from('1f8b0800', 'hex'), 'document or archive'],
+ ['docs/consent.jpg', jpeg, 'image'], ['IMG_0001.HEIC', heic, 'image'], ['docs/renamed.txt', png, 'image'], ['docs/live.dat', heic, 'image'], ['docs/drawing.svg', '<svg/>', 'image'],
+ // A phone photo is still refused next to the committed screenshots.
+ ['docs/hardware-lab/consent.jpg', jpeg, 'image'], ['docs/hardware-lab/fake.png', jpeg, 'image'], ['docs/design/review/m1.1/scan.png', '%PDF-1.7', 'document or archive'],
+ ['docs/design/review/m1.1/sub/a.png', png, 'image'], ['apps/mobile/assets/images/a.png', png, 'image'],
+];
+test('documents, archives and photos are rejected by name and content', (t) => {
+ const { write, scan } = repo(t);
+ for (const [file, data] of documents) write(file, data);
+ const result = scan();
+ assert.equal(result.status, 1);
+ for (const [file, , reason] of documents) assert.ok(result.stderr.includes(`${file}: ${reason} must not be committed`), `${file}\n${result.stderr}`);
+});
+test('images stay allowed in the existing image folders', (t) => {
+ const { write, scan } = repo(t);
+ for (const dir of ['docs/design/review/day1', 'docs/design/review/m1.1', 'docs/design/review/m1.1-release', 'docs/hardware-lab']) write(`${dir}/new.png`, png);
+ write('apps/mobile/assets/images/new.jpg', jpeg);
+ write('docs/notes.md', 'A signed form is a %PDF- file or an <svg> image.\n');
+ const result = scan();
+ assert.equal(result.status, 0, result.stderr);
+});
+test('the pre-push hook stops a push with private data', (t) => {
+ const { git, write } = repo(t);
+ for (const file of ['.githooks/pre-push', 'scripts/security-scan.mjs', 'scripts/private-data.mjs']) write(file, fs.readFileSync(path.join(root, file)));
+ git('update-index', '--add', '--chmod=+x', '.githooks/pre-push'); git('add', 'scripts'); git('commit', '-qm', 'hook'); git('checkout', '-q', '--', '.');
+ git('init', '-q', '--bare', 'remote.git'); write('.gitignore', 'remote.git\n'); git('add', '.gitignore'); git('commit', '-qm', 'ignore');
+ const push = () => git('-c', 'core.hooksPath=.githooks', 'push', '-q', 'remote.git', 'HEAD:refs/heads/main');
+ push();
+ const before = git('ls-remote', 'remote.git').toString();
+ write('notes/滑手.pdf', '%PDF-1.7'); git('add', '-A'); git('commit', '-qm', 'private');
+ assert.throws(push, /document or archive must not be committed/);
+ assert.equal(git('ls-remote', 'remote.git').toString(), before);
+});
 test('git ignores the private folder and recordings, not the fixtures', () => {
  const ignored = (file) => spawnSync('git', ['check-ignore', '-q', '--no-index', file], { cwd: root }).status === 0;
  for (const file of ['data/a.json', 'LOG00001.SMB', 'docs/ride.MOV', 'ride.mp4']) assert.ok(ignored(file), file);

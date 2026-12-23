@@ -33,10 +33,11 @@ for (const file of files) {
 const commits = git('rev-list', '--all').toString().trim().split('\n').filter(Boolean);
 const objects = new Set(); const seenPaths = new Set();
 for (const commit of commits) {
- const entries = git('ls-tree', '-r', '--format=%(objecttype) %(objectname) %(path)', commit).toString().trim().split('\n');
+ // --format would quote non-ASCII paths even with -z, hiding them from the rules.
+ const entries = git('ls-tree', '-r', '-z', commit).toString().split('\0');
  for (const entry of entries) {
   // The same content can be allowed at one path and not at another.
-  const match = entry.match(/^blob ([a-f0-9]+) (.+)$/); if (!match || seenPaths.has(entry)) continue;
+  const match = entry.match(/^\d+ blob ([a-f0-9]+)\t([^]+)$/); if (!match || seenPaths.has(entry)) continue;
   seenPaths.add(entry);
   const data = git('cat-file', 'blob', match[1]), name = `history ${commit.slice(0,7)}:${match[2]}`;
   rejectPrivate(data, match[2], name);
