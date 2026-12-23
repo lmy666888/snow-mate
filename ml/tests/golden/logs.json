@@ -1,0 +1,1274 @@
+{
+ "crc-error.smb": {
+  "header": {
+   "sessionId": "5e551001",
+   "deviceId": "POD-TESTFIXTURE",
+   "firmwareVersion": "0.1.0",
+   "placement": "board",
+   "origin": "synthetic",
+   "nominalHz": 200,
+   "accelFsrG": 16,
+   "gyroFsrDps": 2000,
+   "calibration": {
+    "still": true,
+    "samples": 400,
+    "gyroMean": [
+     4.997499942779541,
+     -2.002500057220459,
+     1.997499942779541
+    ],
+    "accelMean": [
+     12,
+     -4,
+     2047.9925537109375
+    ],
+    "gyroStd": [
+     0.8170028924942017,
+     0.8170028924942017,
+     0.8170028924942017
+    ],
+    "accelStd": [
+     1.4142135381698608,
+     1.4142135381698608,
+     2.003108501434326
+    ]
+   }
+  },
+  "count": 974,
+  "anchors": [
+   {
+    "sequence": 25,
+    "mcuUs": 1124500
+   },
+   {
+    "sequence": 51,
+    "mcuUs": 1253980
+   },
+   {
+    "sequence": 77,
+    "mcuUs": 1383460
+   },
+   {
+    "sequence": 103,
+    "mcuUs": 1512940
+   },
+   {
+    "sequence": 129,
+    "mcuUs": 1642420
+   },
+   {
+    "sequence": 155,
+    "mcuUs": 1771900
+   },
+   {
+    "sequence": 181,
+    "mcuUs": 1901380
+   },
+   {
+    "sequence": 207,
+    "mcuUs": 2030860
+   },
+   {
+    "sequence": 233,
+    "mcuUs": 2160340
+   },
+   {
+    "sequence": 285,
+    "mcuUs": 2419300
+   },
+   {
+    "sequence": 311,
+    "mcuUs": 2548780
+   },
+   {
+    "sequence": 337,
+    "mcuUs": 2678260
+   },
+   {
+    "sequence": 363,
+    "mcuUs": 2807740
+   },
+   {
+    "sequence": 389,
+    "mcuUs": 2937220
+   },
+   {
+    "sequence": 415,
+    "mcuUs": 3066700
+   },
+   {
+    "sequence": 441,
+    "mcuUs": 3196180
+   },
+   {
+    "sequence": 467,
+    "mcuUs": 3325660
+   },
+   {
+    "sequence": 493,
+    "mcuUs": 3455140
+   },
+   {
+    "sequence": 519,
+    "mcuUs": 3584620
+   },
+   {
+    "sequence": 545,
+    "mcuUs": 3714100
+   },
+   {
+    "sequence": 571,
+    "mcuUs": 3843580
+   },
+   {
+    "sequence": 597,
+    "mcuUs": 3973060
+   },
+   {
+    "sequence": 623,
+    "mcuUs": 4102540
+   },
+   {
+    "sequence": 649,
+    "mcuUs": 4232020
+   },
+   {
+    "sequence": 675,
+    "mcuUs": 4361500
+   },
+   {
+    "sequence": 701,
+    "mcuUs": 4490980
+   },
+   {
+    "sequence": 727,
+    "mcuUs": 4620460
+   },
+   {
+    "sequence": 753,
+    "mcuUs": 4749940
+   },
+   {
+    "sequence": 779,
+    "mcuUs": 4879420
+   },
+   {
+    "sequence": 805,
+    "mcuUs": 5008900
+   },
+   {
+    "sequence": 831,
+    "mcuUs": 5138380
+   },
+   {
+    "sequence": 857,
+    "mcuUs": 5267860
+   },
+   {
+    "sequence": 883,
+    "mcuUs": 5397340
+   },
+   {
+    "sequence": 909,
+    "mcuUs": 5526820
+   },
+   {
+    "sequence": 935,
+    "mcuUs": 5656300
+   },
+   {
+    "sequence": 961,
+    "mcuUs": 5785780
+   },
+   {
+    "sequence": 987,
+    "mcuUs": 5915260
+   },
+   {
+    "sequence": 999,
+    "mcuUs": 5975020
+   }
+  ],
+  "events": [],
+  "totals": {
+   "samples": 1000,
+   "missing": 0,
+   "fifoGaps": 0,
+   "sdErrors": 0,
+   "imuErrors": 0,
+   "interruptsMissed": 0,
+   "maxSdWriteUs": 0,
+   "maxQueuedBlocks": 0,
+   "reason": "button"
+  },
+  "damage": {
+   "corruptBlocks": [
+    10
+   ],
+   "trailingBytes": 0,
+   "missingBlocks": 1
+  },
+  "sha256": {
+   "sequence": "8f32f9ca02611222291601764838dd0561c2d9f5abfdee629a2dcc8945d77a44",
+   "timestampUs": "1e1a50e90d7aff7ff7ec6e62dd4d1fafa0135664d931e512d11c497ddcd9ac54",
+   "raw": "29d90654c2d9e7fe755f3133e120f00614c7043ff613a30712b22d598b0ba90d",
+   "temperature": "b211636d77b97d1221f40c4119da1d64de6b801f241cf3364c0606a8105ba9e6",
+   "acceleration": "0d25ff1616f8e94bb37226e56741bf0fa756b18b8e6ce5d27e16b1a3eead13e1",
+   "angularVelocity": "1eef7cec123ef22fb4d2917c61ba78b1386a7f9afcb11a2971f39467ecd1b23c"
+  }
+ },
+ "dropped.smb": {
+  "header": {
+   "sessionId": "5e551001",
+   "deviceId": "POD-TESTFIXTURE",
+   "firmwareVersion": "0.1.0",
+   "placement": "board",
+   "origin": "synthetic",
+   "nominalHz": 200,
+   "accelFsrG": 16,
+   "gyroFsrDps": 2000,
+   "calibration": {
+    "still": true,
+    "samples": 400,
+    "gyroMean": [
+     4.997499942779541,
+     -2.002500057220459,
+     1.997499942779541
+    ],
+    "accelMean": [
+     12,
+     -4,
+     2047.9925537109375
+    ],
+    "gyroStd": [
+     0.8170028924942017,
+     0.8170028924942017,
+     0.8170028924942017
+    ],
+    "accelStd": [
+     1.4142135381698608,
+     1.4142135381698608,
+     2.003108501434326
+    ]
+   }
+  },
+  "count": 987,
+  "anchors": [
+   {
+    "sequence": 25,
+    "mcuUs": 1124500
+   },
+   {
+    "sequence": 51,
+    "mcuUs": 1253980
+   },
+   {
+    "sequence": 77,
+    "mcuUs": 1383460
+   },
+   {
+    "sequence": 103,
+    "mcuUs": 1512940
+   },
+   {
+    "sequence": 129,
+    "mcuUs": 1642420
+   },
+   {
+    "sequence": 155,
+    "mcuUs": 1771900
+   },
+   {
+    "sequence": 181,
+    "mcuUs": 1901380
+   },
+   {
+    "sequence": 207,
+    "mcuUs": 2030860
+   },
+   {
+    "sequence": 233,
+    "mcuUs": 2160340
+   },
+   {
+    "sequence": 259,
+    "mcuUs": 2289820
+   },
+   {
+    "sequence": 285,
+    "mcuUs": 2419300
+   },
+   {
+    "sequence": 311,
+    "mcuUs": 2548780
+   },
+   {
+    "sequence": 337,
+    "mcuUs": 2678260
+   },
+   {
+    "sequence": 363,
+    "mcuUs": 2807740
+   },
+   {
+    "sequence": 389,
+    "mcuUs": 2937220
+   },
+   {
+    "sequence": 415,
+    "mcuUs": 3066700
+   },
+   {
+    "sequence": 441,
+    "mcuUs": 3196180
+   },
+   {
+    "sequence": 467,
+    "mcuUs": 3325660
+   },
+   {
+    "sequence": 493,
+    "mcuUs": 3455140
+   },
+   {
+    "sequence": 519,
+    "mcuUs": 3584620
+   },
+   {
+    "sequence": 545,
+    "mcuUs": 3714100
+   },
+   {
+    "sequence": 571,
+    "mcuUs": 3843580
+   },
+   {
+    "sequence": 597,
+    "mcuUs": 3973060
+   },
+   {
+    "sequence": 599,
+    "mcuUs": 3983020
+   },
+   {
+    "sequence": 638,
+    "mcuUs": 4177240
+   },
+   {
+    "sequence": 664,
+    "mcuUs": 4306720
+   },
+   {
+    "sequence": 690,
+    "mcuUs": 4436200
+   },
+   {
+    "sequence": 716,
+    "mcuUs": 4565680
+   },
+   {
+    "sequence": 742,
+    "mcuUs": 4695160
+   },
+   {
+    "sequence": 768,
+    "mcuUs": 4824640
+   },
+   {
+    "sequence": 794,
+    "mcuUs": 4954120
+   },
+   {
+    "sequence": 820,
+    "mcuUs": 5083600
+   },
+   {
+    "sequence": 846,
+    "mcuUs": 5213080
+   },
+   {
+    "sequence": 872,
+    "mcuUs": 5342560
+   },
+   {
+    "sequence": 898,
+    "mcuUs": 5472040
+   },
+   {
+    "sequence": 924,
+    "mcuUs": 5601520
+   },
+   {
+    "sequence": 950,
+    "mcuUs": 5731000
+   },
+   {
+    "sequence": 976,
+    "mcuUs": 5860480
+   },
+   {
+    "sequence": 999,
+    "mcuUs": 5975020
+   }
+  ],
+  "events": [
+   {
+    "name": "fifo_gap",
+    "code": 1,
+    "sequence": 613,
+    "mcuUs": 4052740,
+    "value": 13
+   }
+  ],
+  "totals": {
+   "samples": 987,
+   "missing": 13,
+   "fifoGaps": 1,
+   "sdErrors": 0,
+   "imuErrors": 0,
+   "interruptsMissed": 0,
+   "maxSdWriteUs": 0,
+   "maxQueuedBlocks": 0,
+   "reason": "button"
+  },
+  "damage": {
+   "corruptBlocks": [],
+   "trailingBytes": 0,
+   "missingBlocks": 0
+  },
+  "sha256": {
+   "sequence": "33690e45a23d0f7e976c70a8d09c46f77042dcd062737ca4a49787c119a30bd3",
+   "timestampUs": "b166f2856dfc53f05806e756b2104b69f0ece6e1c512bc4897cee8e31d274453",
+   "raw": "5112ed1bf703f737d34ece09cd4bb2bf70ea853fdc2d60af8830d57056f589d5",
+   "temperature": "9eeb4cb37b847e548635f6aa35ccf639c44bee6c6538fda8f3993fe5ebb04cfa",
+   "acceleration": "39cfda7b26ba4ddba5d7515e9490cbd0e93f1426912264f64bd12fc98e6a974b",
+   "angularVelocity": "f921d9a4ee3573b7b53b444386aebe13c59e6a73b906e7fdc0e8d070ead94171"
+  }
+ },
+ "normal.smb": {
+  "header": {
+   "sessionId": "5e551001",
+   "deviceId": "POD-TESTFIXTURE",
+   "firmwareVersion": "0.1.0",
+   "placement": "board",
+   "origin": "synthetic",
+   "nominalHz": 200,
+   "accelFsrG": 16,
+   "gyroFsrDps": 2000,
+   "calibration": {
+    "still": true,
+    "samples": 400,
+    "gyroMean": [
+     4.997499942779541,
+     -2.002500057220459,
+     1.997499942779541
+    ],
+    "accelMean": [
+     12,
+     -4,
+     2047.9925537109375
+    ],
+    "gyroStd": [
+     0.8170028924942017,
+     0.8170028924942017,
+     0.8170028924942017
+    ],
+    "accelStd": [
+     1.4142135381698608,
+     1.4142135381698608,
+     2.003108501434326
+    ]
+   }
+  },
+  "count": 2400,
+  "anchors": [
+   {
+    "sequence": 25,
+    "mcuUs": 1124500
+   },
+   {
+    "sequence": 51,
+    "mcuUs": 1253980
+   },
+   {
+    "sequence": 77,
+    "mcuUs": 1383460
+   },
+   {
+    "sequence": 103,
+    "mcuUs": 1512940
+   },
+   {
+    "sequence": 129,
+    "mcuUs": 1642420
+   },
+   {
+    "sequence": 155,
+    "mcuUs": 1771900
+   },
+   {
+    "sequence": 181,
+    "mcuUs": 1901380
+   },
+   {
+    "sequence": 207,
+    "mcuUs": 2030860
+   },
+   {
+    "sequence": 233,
+    "mcuUs": 2160340
+   },
+   {
+    "sequence": 259,
+    "mcuUs": 2289820
+   },
+   {
+    "sequence": 285,
+    "mcuUs": 2419300
+   },
+   {
+    "sequence": 311,
+    "mcuUs": 2548780
+   },
+   {
+    "sequence": 337,
+    "mcuUs": 2678260
+   },
+   {
+    "sequence": 363,
+    "mcuUs": 2807740
+   },
+   {
+    "sequence": 389,
+    "mcuUs": 2937220
+   },
+   {
+    "sequence": 415,
+    "mcuUs": 3066700
+   },
+   {
+    "sequence": 441,
+    "mcuUs": 3196180
+   },
+   {
+    "sequence": 467,
+    "mcuUs": 3325660
+   },
+   {
+    "sequence": 493,
+    "mcuUs": 3455140
+   },
+   {
+    "sequence": 519,
+    "mcuUs": 3584620
+   },
+   {
+    "sequence": 545,
+    "mcuUs": 3714100
+   },
+   {
+    "sequence": 571,
+    "mcuUs": 3843580
+   },
+   {
+    "sequence": 597,
+    "mcuUs": 3973060
+   },
+   {
+    "sequence": 623,
+    "mcuUs": 4102540
+   },
+   {
+    "sequence": 649,
+    "mcuUs": 4232020
+   },
+   {
+    "sequence": 675,
+    "mcuUs": 4361500
+   },
+   {
+    "sequence": 701,
+    "mcuUs": 4490980
+   },
+   {
+    "sequence": 727,
+    "mcuUs": 4620460
+   },
+   {
+    "sequence": 753,
+    "mcuUs": 4749940
+   },
+   {
+    "sequence": 779,
+    "mcuUs": 4879420
+   },
+   {
+    "sequence": 805,
+    "mcuUs": 5008900
+   },
+   {
+    "sequence": 831,
+    "mcuUs": 5138380
+   },
+   {
+    "sequence": 857,
+    "mcuUs": 5267860
+   },
+   {
+    "sequence": 883,
+    "mcuUs": 5397340
+   },
+   {
+    "sequence": 909,
+    "mcuUs": 5526820
+   },
+   {
+    "sequence": 935,
+    "mcuUs": 5656300
+   },
+   {
+    "sequence": 961,
+    "mcuUs": 5785780
+   },
+   {
+    "sequence": 987,
+    "mcuUs": 5915260
+   },
+   {
+    "sequence": 1013,
+    "mcuUs": 6044740
+   },
+   {
+    "sequence": 1039,
+    "mcuUs": 6174220
+   },
+   {
+    "sequence": 1065,
+    "mcuUs": 6303700
+   },
+   {
+    "sequence": 1091,
+    "mcuUs": 6433180
+   },
+   {
+    "sequence": 1117,
+    "mcuUs": 6562660
+   },
+   {
+    "sequence": 1143,
+    "mcuUs": 6692140
+   },
+   {
+    "sequence": 1169,
+    "mcuUs": 6821620
+   },
+   {
+    "sequence": 1195,
+    "mcuUs": 6951100
+   },
+   {
+    "sequence": 1221,
+    "mcuUs": 7080580
+   },
+   {
+    "sequence": 1247,
+    "mcuUs": 7210060
+   },
+   {
+    "sequence": 1273,
+    "mcuUs": 7339540
+   },
+   {
+    "sequence": 1299,
+    "mcuUs": 7469020
+   },
+   {
+    "sequence": 1325,
+    "mcuUs": 7598500
+   },
+   {
+    "sequence": 1351,
+    "mcuUs": 7727980
+   },
+   {
+    "sequence": 1377,
+    "mcuUs": 7857460
+   },
+   {
+    "sequence": 1403,
+    "mcuUs": 7986940
+   },
+   {
+    "sequence": 1429,
+    "mcuUs": 8116420
+   },
+   {
+    "sequence": 1455,
+    "mcuUs": 8245900
+   },
+   {
+    "sequence": 1481,
+    "mcuUs": 8375380
+   },
+   {
+    "sequence": 1507,
+    "mcuUs": 8504860
+   },
+   {
+    "sequence": 1533,
+    "mcuUs": 8634340
+   },
+   {
+    "sequence": 1559,
+    "mcuUs": 8763820
+   },
+   {
+    "sequence": 1585,
+    "mcuUs": 8893300
+   },
+   {
+    "sequence": 1611,
+    "mcuUs": 9022780
+   },
+   {
+    "sequence": 1637,
+    "mcuUs": 9152260
+   },
+   {
+    "sequence": 1663,
+    "mcuUs": 9281740
+   },
+   {
+    "sequence": 1689,
+    "mcuUs": 9411220
+   },
+   {
+    "sequence": 1715,
+    "mcuUs": 9540700
+   },
+   {
+    "sequence": 1741,
+    "mcuUs": 9670180
+   },
+   {
+    "sequence": 1767,
+    "mcuUs": 9799660
+   },
+   {
+    "sequence": 1793,
+    "mcuUs": 9929140
+   },
+   {
+    "sequence": 1819,
+    "mcuUs": 10058620
+   },
+   {
+    "sequence": 1845,
+    "mcuUs": 10188100
+   },
+   {
+    "sequence": 1871,
+    "mcuUs": 10317580
+   },
+   {
+    "sequence": 1897,
+    "mcuUs": 10447060
+   },
+   {
+    "sequence": 1923,
+    "mcuUs": 10576540
+   },
+   {
+    "sequence": 1949,
+    "mcuUs": 10706020
+   },
+   {
+    "sequence": 1975,
+    "mcuUs": 10835500
+   },
+   {
+    "sequence": 2001,
+    "mcuUs": 10964980
+   },
+   {
+    "sequence": 2027,
+    "mcuUs": 11094460
+   },
+   {
+    "sequence": 2053,
+    "mcuUs": 11223940
+   },
+   {
+    "sequence": 2079,
+    "mcuUs": 11353420
+   },
+   {
+    "sequence": 2105,
+    "mcuUs": 11482900
+   },
+   {
+    "sequence": 2131,
+    "mcuUs": 11612380
+   },
+   {
+    "sequence": 2157,
+    "mcuUs": 11741860
+   },
+   {
+    "sequence": 2183,
+    "mcuUs": 11871340
+   },
+   {
+    "sequence": 2209,
+    "mcuUs": 12000820
+   },
+   {
+    "sequence": 2235,
+    "mcuUs": 12130300
+   },
+   {
+    "sequence": 2261,
+    "mcuUs": 12259780
+   },
+   {
+    "sequence": 2287,
+    "mcuUs": 12389260
+   },
+   {
+    "sequence": 2313,
+    "mcuUs": 12518740
+   },
+   {
+    "sequence": 2339,
+    "mcuUs": 12648220
+   },
+   {
+    "sequence": 2365,
+    "mcuUs": 12777700
+   },
+   {
+    "sequence": 2391,
+    "mcuUs": 12907180
+   },
+   {
+    "sequence": 2399,
+    "mcuUs": 12947020
+   }
+  ],
+  "events": [],
+  "totals": {
+   "samples": 2400,
+   "missing": 0,
+   "fifoGaps": 0,
+   "sdErrors": 0,
+   "imuErrors": 0,
+   "interruptsMissed": 0,
+   "maxSdWriteUs": 0,
+   "maxQueuedBlocks": 0,
+   "reason": "button"
+  },
+  "damage": {
+   "corruptBlocks": [],
+   "trailingBytes": 0,
+   "missingBlocks": 0
+  },
+  "sha256": {
+   "sequence": "f7b7f95565f109cddc706408ec0ef30115d8ce157c245148107929487b73ede8",
+   "timestampUs": "27689441feb8150ce0e89d5f7e4cc8a6dc75b2f400c5f7ea393484d6df16b5c6",
+   "raw": "eda7a430e72af10fb33575dc9bf924b9fab23e3ca844b7bcf93f1068c89c1873",
+   "temperature": "6f691a53849b7c0d61b79ce21a924dcf1a2757c606107d9c03d1a007370fd22c",
+   "acceleration": "9dbffa12436c0ec1ac2dd3612ab8835f80a6b136c5a246d584db1dbf57039cdb",
+   "angularVelocity": "8b9591c67dacf4a6b67c20d73906e2f19ee011beddb150015e7e65a0e4e957e8"
+  }
+ },
+ "truncated.smb": {
+  "header": {
+   "sessionId": "5e551001",
+   "deviceId": "POD-TESTFIXTURE",
+   "firmwareVersion": "0.1.0",
+   "placement": "board",
+   "origin": "synthetic",
+   "nominalHz": 200,
+   "accelFsrG": 16,
+   "gyroFsrDps": 2000,
+   "calibration": {
+    "still": true,
+    "samples": 400,
+    "gyroMean": [
+     4.997499942779541,
+     -2.002500057220459,
+     1.997499942779541
+    ],
+    "accelMean": [
+     12,
+     -4,
+     2047.9925537109375
+    ],
+    "gyroStd": [
+     0.8170028924942017,
+     0.8170028924942017,
+     0.8170028924942017
+    ],
+    "accelStd": [
+     1.4142135381698608,
+     1.4142135381698608,
+     2.003108501434326
+    ]
+   }
+  },
+  "count": 754,
+  "anchors": [
+   {
+    "sequence": 25,
+    "mcuUs": 1124500
+   },
+   {
+    "sequence": 51,
+    "mcuUs": 1253980
+   },
+   {
+    "sequence": 77,
+    "mcuUs": 1383460
+   },
+   {
+    "sequence": 103,
+    "mcuUs": 1512940
+   },
+   {
+    "sequence": 129,
+    "mcuUs": 1642420
+   },
+   {
+    "sequence": 155,
+    "mcuUs": 1771900
+   },
+   {
+    "sequence": 181,
+    "mcuUs": 1901380
+   },
+   {
+    "sequence": 207,
+    "mcuUs": 2030860
+   },
+   {
+    "sequence": 233,
+    "mcuUs": 2160340
+   },
+   {
+    "sequence": 259,
+    "mcuUs": 2289820
+   },
+   {
+    "sequence": 285,
+    "mcuUs": 2419300
+   },
+   {
+    "sequence": 311,
+    "mcuUs": 2548780
+   },
+   {
+    "sequence": 337,
+    "mcuUs": 2678260
+   },
+   {
+    "sequence": 363,
+    "mcuUs": 2807740
+   },
+   {
+    "sequence": 389,
+    "mcuUs": 2937220
+   },
+   {
+    "sequence": 415,
+    "mcuUs": 3066700
+   },
+   {
+    "sequence": 441,
+    "mcuUs": 3196180
+   },
+   {
+    "sequence": 467,
+    "mcuUs": 3325660
+   },
+   {
+    "sequence": 493,
+    "mcuUs": 3455140
+   },
+   {
+    "sequence": 519,
+    "mcuUs": 3584620
+   },
+   {
+    "sequence": 545,
+    "mcuUs": 3714100
+   },
+   {
+    "sequence": 571,
+    "mcuUs": 3843580
+   },
+   {
+    "sequence": 597,
+    "mcuUs": 3973060
+   },
+   {
+    "sequence": 623,
+    "mcuUs": 4102540
+   },
+   {
+    "sequence": 649,
+    "mcuUs": 4232020
+   },
+   {
+    "sequence": 675,
+    "mcuUs": 4361500
+   },
+   {
+    "sequence": 701,
+    "mcuUs": 4490980
+   },
+   {
+    "sequence": 727,
+    "mcuUs": 4620460
+   },
+   {
+    "sequence": 753,
+    "mcuUs": 4749940
+   }
+  ],
+  "events": [],
+  "totals": null,
+  "damage": {
+   "corruptBlocks": [],
+   "trailingBytes": 100,
+   "missingBlocks": 0
+  },
+  "sha256": {
+   "sequence": "c19c076a2fbf724b69d503cb3071c7111c20529c92d9b9bb6c91fe74cbe0b965",
+   "timestampUs": "b7a8421d6907574da49bb39a6944ed22918387022a2e950dc92aa576353aa932",
+   "raw": "cb28210970485c167a0b089b0135ce38efa54eb122bc405088522981272cdf1a",
+   "temperature": "51686122f8cea55981dc4da4b9b851fd0d57d74c08257fcbe2dba2662841c038",
+   "acceleration": "39b01551e5e6ded67726e9739bc5569fb1fd07ee528e612e37d9f2af8afdcf4a",
+   "angularVelocity": "25f194a5955dda2c712e21057c0ae3e913a888889f07cd1a36a0fb81189182a2"
+  }
+ },
+ "wrap.smb": {
+  "header": {
+   "sessionId": "5e551001",
+   "deviceId": "POD-TESTFIXTURE",
+   "firmwareVersion": "0.1.0",
+   "placement": "board",
+   "origin": "synthetic",
+   "nominalHz": 200,
+   "accelFsrG": 16,
+   "gyroFsrDps": 2000,
+   "calibration": {
+    "still": true,
+    "samples": 400,
+    "gyroMean": [
+     4.997499942779541,
+     -2.002500057220459,
+     1.997499942779541
+    ],
+    "accelMean": [
+     12,
+     -4,
+     2047.9925537109375
+    ],
+    "gyroStd": [
+     0.8170028924942017,
+     0.8170028924942017,
+     0.8170028924942017
+    ],
+    "accelStd": [
+     1.4142135381698608,
+     1.4142135381698608,
+     2.003108501434326
+    ]
+   }
+  },
+  "count": 1000,
+  "anchors": [
+   {
+    "sequence": 25,
+    "mcuUs": 1124500
+   },
+   {
+    "sequence": 51,
+    "mcuUs": 1253980
+   },
+   {
+    "sequence": 77,
+    "mcuUs": 1383460
+   },
+   {
+    "sequence": 103,
+    "mcuUs": 1512940
+   },
+   {
+    "sequence": 129,
+    "mcuUs": 1642420
+   },
+   {
+    "sequence": 155,
+    "mcuUs": 1771900
+   },
+   {
+    "sequence": 181,
+    "mcuUs": 1901380
+   },
+   {
+    "sequence": 207,
+    "mcuUs": 2030860
+   },
+   {
+    "sequence": 233,
+    "mcuUs": 2160340
+   },
+   {
+    "sequence": 259,
+    "mcuUs": 2289820
+   },
+   {
+    "sequence": 285,
+    "mcuUs": 2419300
+   },
+   {
+    "sequence": 311,
+    "mcuUs": 2548780
+   },
+   {
+    "sequence": 337,
+    "mcuUs": 2678260
+   },
+   {
+    "sequence": 363,
+    "mcuUs": 2807740
+   },
+   {
+    "sequence": 389,
+    "mcuUs": 2937220
+   },
+   {
+    "sequence": 415,
+    "mcuUs": 3066700
+   },
+   {
+    "sequence": 441,
+    "mcuUs": 3196180
+   },
+   {
+    "sequence": 467,
+    "mcuUs": 3325660
+   },
+   {
+    "sequence": 493,
+    "mcuUs": 3455140
+   },
+   {
+    "sequence": 519,
+    "mcuUs": 3584620
+   },
+   {
+    "sequence": 545,
+    "mcuUs": 3714100
+   },
+   {
+    "sequence": 571,
+    "mcuUs": 3843580
+   },
+   {
+    "sequence": 597,
+    "mcuUs": 3973060
+   },
+   {
+    "sequence": 623,
+    "mcuUs": 4102540
+   },
+   {
+    "sequence": 649,
+    "mcuUs": 4232020
+   },
+   {
+    "sequence": 675,
+    "mcuUs": 4361500
+   },
+   {
+    "sequence": 701,
+    "mcuUs": 4490980
+   },
+   {
+    "sequence": 727,
+    "mcuUs": 4620460
+   },
+   {
+    "sequence": 753,
+    "mcuUs": 4749940
+   },
+   {
+    "sequence": 779,
+    "mcuUs": 4879420
+   },
+   {
+    "sequence": 805,
+    "mcuUs": 5008900
+   },
+   {
+    "sequence": 831,
+    "mcuUs": 5138380
+   },
+   {
+    "sequence": 857,
+    "mcuUs": 5267860
+   },
+   {
+    "sequence": 883,
+    "mcuUs": 5397340
+   },
+   {
+    "sequence": 909,
+    "mcuUs": 5526820
+   },
+   {
+    "sequence": 935,
+    "mcuUs": 5656300
+   },
+   {
+    "sequence": 961,
+    "mcuUs": 5785780
+   },
+   {
+    "sequence": 987,
+    "mcuUs": 5915260
+   },
+   {
+    "sequence": 999,
+    "mcuUs": 5975020
+   }
+  ],
+  "events": [],
+  "totals": {
+   "samples": 1000,
+   "missing": 0,
+   "fifoGaps": 0,
+   "sdErrors": 0,
+   "imuErrors": 0,
+   "interruptsMissed": 0,
+   "maxSdWriteUs": 0,
+   "maxQueuedBlocks": 0,
+   "reason": "button"
+  },
+  "damage": {
+   "corruptBlocks": [],
+   "trailingBytes": 0,
+   "missingBlocks": 0
+  },
+  "sha256": {
+   "sequence": "550625f47dc1b7d1d5bda267bc6e2baeeb0e700033b325e5d53ccd66267dd74e",
+   "timestampUs": "b53b64f1f6c3eb1ab92f73c9a5fd7af77a673349809c4ad7e5c7b5ac625c66a4",
+   "raw": "209a3fb5d5c7238982f6fac31558768e11b125e94957a64f78f1435ec4e5e3ed",
+   "temperature": "79c43ac7cfd349b0bd88f83e8d66def2390b9dec711db246d29129cb7553d3d2",
+   "acceleration": "d0aa501b343ad8506a4c0025f2500c80e72738c074892ca75c8bc8a855ca7058",
+   "angularVelocity": "64c27ad71a5e9de7d1c4b3edb9ace6972e79b1ac7ba0b8e6aec6974462d40c35"
+  }
+ }
+}

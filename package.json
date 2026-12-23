@@ -29,6 +29,10 @@
     "motion-log:typecheck": "pnpm --filter @snowmate/motion-log typecheck",
     "ride-dataset:test": "pnpm --filter @snowmate/ride-dataset test",
     "ride-dataset:typecheck": "pnpm --filter @snowmate/ride-dataset typecheck",
+    "ml:setup": "uv venv --python 3.13 --allow-existing .local/ml && uv pip sync --python .local/ml --require-hashes ml/requirements.txt",
+    "ml:golden": "tsx scripts/ml-golden.ts",
+    "ml:test": ".local/ml/bin/python -m unittest discover -s ml/tests -t ml",
+    "ml:evaluate": "PYTHONPATH=ml .local/ml/bin/python -m ride_ml",
     "firmware:test": "bash firmware/motion-pod/host/run.sh",
     "firmware:build": "pio run -d firmware/motion-pod"
   },
