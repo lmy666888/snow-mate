@@ -112,3 +112,8 @@ tr.selected td {
     grid-template-columns: 1fr;
   }
 }
+.review {
+  color: #a3203c;
+  font-weight: 600;
+  white-space: nowrap;
+}

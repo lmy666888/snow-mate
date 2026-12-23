@@ -1,4 +1,9 @@
-import type { AccelerationStream, Ride } from "../src/index";
+import {
+  alignmentId,
+  pairKnocks,
+  type AccelerationStream,
+  type Ride,
+} from "../src/index";
 
 export function random(seed: number) {
   return () => {
@@ -66,7 +71,7 @@ export function syntheticRun(
   return { stream, knocks, toNodeUs: (t: number) => offsetUs + t * rate * 1e6 };
 }
 export function sampleRide(): Ride {
-  return {
+  const ride: Ride = {
     schema: "snowmate.ride",
     version: "1.0.0",
     id: "pod-1-0000abcd",
@@ -97,18 +102,8 @@ export function sampleRide(): Ride {
       durationUs: 58_000_000,
       fps: 30,
       sync: [
-        {
-          event: "start",
-          knock: 1,
-          referenceUs: 5_000_000,
-          targetUs: 3_000_000,
-        },
-        {
-          event: "end",
-          knock: 1,
-          referenceUs: 55_000_000,
-          targetUs: 53_000_000,
-        },
+        ...pairKnocks("start", [5e6, 5.5e6, 6e6], [3e6, 3.51e6, 4e6]),
+        ...pairKnocks("end", [55e6, 55.5e6, 56e6], [53e6, 53.5e6, 54.01e6]),
       ],
     },
     labels: [
@@ -119,6 +114,7 @@ export function sampleRide(): Ride {
         action: "heel_sideslip",
         quality: 3,
         annotator: "A001",
+        alignment: null,
         note: "private remark",
       },
       {
@@ -128,8 +124,11 @@ export function sampleRide(): Ride {
         action: "toe_sideslip",
         quality: null,
         annotator: "A001",
+        alignment: null,
         note: "",
       },
     ],
   };
+  for (const label of ride.labels) label.alignment = alignmentId(ride);
+  return ride;
 }

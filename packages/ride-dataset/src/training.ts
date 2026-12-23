@@ -1,4 +1,5 @@
-import { fitClock, type ClockFit } from "./align";
+import { alignmentProblems, fitClock, type ClockFit } from "./align";
+import { labelsToReview } from "./review";
 import {
   RIDE_DATASET_VERSION,
   type Ride,
@@ -23,13 +24,15 @@ export interface TrainingRide {
   consent: Ride["consent"] & { status: "granted" };
   nodes: RideNode[];
   videoAlignment: Alignment | null;
-  labels: Omit<RideLabel, "note">[];
+  labels: Omit<RideLabel, "note" | "alignment">[];
 }
 export interface TrainingExport {
   schema: typeof TRAINING_SCHEMA;
   version: typeof RIDE_DATASET_VERSION;
   rides: TrainingRide[];
 }
+/** Several nodes describe one movement, so they must agree closely. */
+export const NODE_LIMIT_US = 10_000;
 /** Reasons why a ride may not be used for training; empty when it may. */
 export function trainingBlockers(ride: Ride): string[] {
   const errors = validateRide(ride);
@@ -46,14 +49,19 @@ export function trainingBlockers(ride: Ride): string[] {
   if (!ride.stance) reasons.push("stance is missing");
   if (!ride.labels.length) reasons.push("there are no labels");
   if (ride.video) {
-    const fit = fitClock(ride.video.sync, 1e6 / ride.video.fps);
-    if (fit.status === "none") reasons.push("video is not aligned");
-    if (fit.warnings.includes("implausible_drift"))
-      reasons.push("video alignment has implausible drift");
+    const problems = alignmentProblems(ride.video.sync, 1e6 / ride.video.fps);
+    if (problems.length) reasons.push(`video: ${problems.join(", ")}`);
   }
   ride.nodes.slice(1).forEach((n) => {
-    if (!n.sync.length) reasons.push(`node ${n.deviceId} is not aligned`);
+    const problems = alignmentProblems(n.sync, NODE_LIMIT_US);
+    if (problems.length)
+      reasons.push(`node ${n.deviceId}: ${problems.join(", ")}`);
   });
+  const waiting = labelsToReview(ride).length;
+  if (waiting)
+    reasons.push(
+      `${waiting} ${waiting === 1 ? "label needs" : "labels need"} review after an alignment change`,
+    );
   return reasons;
 }
 /** The only way to build a training file. Throws instead of skipping a ride,
@@ -85,7 +93,9 @@ export function exportForTraining(rides: readonly Ride[]): TrainingExport {
           residualsMeaningful: fit.residualsMeaningful,
           warnings: fit.warnings,
         },
-        labels: ride.labels.map(({ note: _note, ...label }) => label),
+        labels: ride.labels.map(
+          ({ note: _note, alignment: _alignment, ...label }) => label,
+        ),
       };
     }),
   };

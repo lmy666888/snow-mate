@@ -18,8 +18,8 @@ export interface ClockFit {
   /** target minus fitted target, per pair. */
   residualsUs: number[];
   maxResidualUs: number | null;
-  /** False when there are no more pairs than fitted values: the residuals are
-   * then zero whatever the error. */
+  /** False unless every event has at least two marks. A single mark is absorbed
+   * by the fitted offset or drift, so its error never shows as a residual. */
   residualsMeaningful: boolean;
   warnings: ClockWarning[];
 }
@@ -54,7 +54,10 @@ export function fitClock(
     referenceUs = mean(x),
     targetUs = mean(y),
     // Knocks of one event are too close together to measure drift.
-    both = new Set(pairs.map((p) => p.event)).size === 2;
+    marks = (["start", "end"] as const)
+      .map((event) => pairs.filter((p) => p.event === event).length)
+      .filter(Boolean),
+    both = marks.length === 2;
   let rate = 1;
   if (both) {
     let xy = 0,
@@ -69,7 +72,7 @@ export function fitClock(
       (v, i) => y[i] - (targetUs + rate * (v - referenceUs)),
     ),
     maxResidualUs = Math.max(...residualsUs.map(Math.abs)),
-    residualsMeaningful = pairs.length > (both ? 2 : 1),
+    residualsMeaningful = Math.min(...marks) >= 2,
     driftPpm = both ? (rate - 1) * 1e6 : null,
     warnings: ClockWarning[] = [];
   if (!both) warnings.push("single_event");
@@ -88,6 +91,27 @@ export function fitClock(
     residualsMeaningful,
     warnings,
   };
+}
+/** Reasons why a fit is too weak for training data; empty when it is not.
+ * `limitUs` is the largest error allowed at a mark. */
+export function alignmentProblems(
+  pairs: readonly SyncPair[],
+  limitUs: number,
+): string[] {
+  const fit = fitClock(pairs, limitUs),
+    problems: string[] = [];
+  if (fit.status === "none") return ["not aligned"];
+  if (fit.status !== "offset_and_drift")
+    problems.push("needs knocks at the start and the end");
+  if (!fit.residualsMeaningful)
+    problems.push("needs at least two marked knocks at each end");
+  if (fit.maxResidualUs! > limitUs)
+    problems.push(
+      `largest residual ${(fit.maxResidualUs! / 1000).toFixed(1)} ms is over ${(limitUs / 1000).toFixed(1)} ms`,
+    );
+  if (fit.warnings.includes("implausible_drift"))
+    problems.push("implausible clock drift");
+  return problems;
 }
 /** Null when the clocks are not aligned; never an unaligned guess. */
 export function toTargetUs(fit: ClockFit, referenceUs: number): number | null {

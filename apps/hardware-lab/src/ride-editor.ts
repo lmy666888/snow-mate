@@ -1,5 +1,6 @@
 import type { ParsedLog } from "@snowmate/motion-log";
 import {
+  alignmentId,
   RIDE_DATASET_VERSION,
   RIDE_SCHEMA,
   validateRide,
@@ -107,9 +108,23 @@ export class RideEditor {
       )
     }`;
     const errors = this.change((r) => {
-      r.labels.push({ id, ...label, quality: null, note: "" });
+      r.labels.push({
+        id,
+        ...label,
+        alignment: alignmentId(r),
+        quality: null,
+        note: "",
+      });
       r.labels.sort((a, b) => a.startUs - b.startUs);
     });
     return { id, errors };
+  }
+  /** Records that a person checked this label against the current alignment. */
+  confirmLabel(id: string): string[] {
+    const current = alignmentId(this.ride);
+    if (this.ride.video && !current) return ["The video is not aligned"];
+    return this.change((r) => {
+      for (const l of r.labels) if (l.id === id) l.alignment = current;
+    });
   }
 }

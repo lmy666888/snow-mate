@@ -136,6 +136,7 @@ const ride = object({
       action: oneOf(rideActions),
       quality: nullable(oneOf([1, 2, 3, 4, 5])),
       annotator: matching(ANNOTATOR_ID, "A001"),
+      alignment: nullable(matching(/^[0-9a-f]{14}$/, "an alignment ID")),
       note: rule((v) => isText(v, 500), "must be text up to 500"),
     }),
     20_000,

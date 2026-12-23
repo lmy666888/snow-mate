@@ -85,6 +85,8 @@ export interface RideLabel {
   /** 1 (poor) to 5 (good), or null when not judged. */
   quality: number | null;
   annotator: string;
+  /** The alignment this label was made or confirmed with, see alignmentId. */
+  alignment: string | null;
   note: string;
 }
 export interface Ride {

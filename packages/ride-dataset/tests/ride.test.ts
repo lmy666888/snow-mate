@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   exportForTraining,
+  pairKnocks,
   parseRide,
   rideActions,
   trainingBlockers,
   validateRide,
   type Ride,
+  type SyncPair,
 } from "../src/index";
 import { sampleRide } from "./synthetic";
 
@@ -93,7 +95,10 @@ test("training export needs a rider, labels and an aligned video", () => {
     [(r) => (r.rider.id = null), /rider ID/],
     [(r) => (r.labels = []), /no labels/],
     [(r) => (r.video.sync = []), /not aligned/],
-    [(r) => r.nodes.push({ ...r.nodes[0], deviceId: "pod-2" }), /pod-2 is not/],
+    [
+      (r) => r.nodes.push({ ...r.nodes[0], deviceId: "pod-2" }),
+      /pod-2: not aligned/,
+    ],
   ];
   for (const [edit, reason] of cases)
     assert.throws(() => exportForTraining([changed(edit)]), reason);
@@ -104,4 +109,68 @@ test("training export leaves out notes and the video name", () => {
   assert.equal(out.rides[0].labels.length, 2);
   assert.equal(out.rides[0].videoAlignment!.status, "offset_and_drift");
   assert.doesNotMatch(json, /private remark|IMG_0001|"note"/);
+});
+/** Knock times in seconds, seen by a clock that runs 1% slow against the pod. */
+const START = [5, 5.5, 6],
+  END = [55, 55.5, 56];
+const seen = (
+  event: "start" | "end",
+  at: number[],
+  count: number,
+  errorUs = 0,
+) =>
+  pairKnocks(
+    event,
+    at.slice(0, count).map((s) => s * 1.01e6),
+    // The error is on the last mark only.
+    at.map((s, i) => s * 1e6 + (i === count - 1 ? errorUs : 0)),
+  );
+const alignments: [string, SyncPair[], RegExp | null][] = [
+  ["start only", seen("start", START, 3), /start and the end/],
+  ["end only", seen("end", END, 3), /start and the end/],
+  [
+    "one knock each",
+    [...seen("start", START, 1), ...seen("end", END, 1)],
+    /at least two/,
+  ],
+  [
+    "one knock at the end",
+    [...seen("start", START, 3), ...seen("end", END, 1)],
+    /at least two/,
+  ],
+  ["all six", [...seen("start", START, 3), ...seen("end", END, 3)], null],
+];
+test("training export needs both ends aligned and residuals that mean something", () => {
+  for (const [name, sync, reason] of alignments) {
+    const ride = changed((r) => (r.video.sync = sync));
+    assert.deepEqual(validateRide(ride), [], name);
+    const video = trainingBlockers(ride).filter((b) => b.startsWith("video"));
+    if (reason) assert.match(video.join(), reason, name);
+    else assert.deepEqual(video, [], name);
+  }
+});
+test("a video may be off by one frame, a node by 10 ms", () => {
+  const sync = (errorUs: number) => [
+      ...seen("start", START, 3),
+      ...seen("end", END, 3, errorUs),
+    ],
+    blockers = (edit: (r: any) => void) =>
+      trainingBlockers(changed(edit)).join();
+  // About two thirds of one wrong mark remains as its residual.
+  assert.doesNotMatch(
+    blockers((r) => (r.video.sync = sync(45_000))),
+    /residual/,
+  );
+  assert.match(
+    blockers((r) => (r.video.sync = sync(60_000))),
+    /^video: .*residual/,
+  );
+  const node = (errorUs: number) => (r: any) =>
+    r.nodes.push({ ...r.nodes[0], deviceId: "pod-2", sync: sync(errorUs) });
+  assert.doesNotMatch(blockers(node(12_000)), /pod-2/);
+  assert.match(blockers(node(20_000)), /node pod-2: .*residual/);
+  const partial = (sync: SyncPair[]) => (r: any) =>
+    r.nodes.push({ ...r.nodes[0], deviceId: "pod-2", sync });
+  for (const [name, pairs, reason] of alignments)
+    if (reason) assert.match(blockers(partial(pairs)), /node pod-2: /, name);
 });

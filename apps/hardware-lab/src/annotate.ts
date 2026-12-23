@@ -5,11 +5,13 @@ import {
   type ParsedLog,
 } from "@snowmate/motion-log";
 import {
+  alignmentId,
   ANNOTATOR_ID,
   consentStatuses,
   exportForTraining,
   findTripleKnocks,
   fitClock,
+  labelsToReview,
   parseRide,
   rideActions,
   riderLevels,
@@ -36,7 +38,7 @@ const messages: Record<ClockWarning, string> = {
   single_event:
     "Only one alignment point: clock drift is unknown. 1% drift would shift labels by 0.6 s per minute. Align the other knocks too.",
   residuals_not_meaningful:
-    "Too few marks to check the fit: the residual is zero whatever the error. Mark all three knocks.",
+    "Too few marks to check the fit: the residual is zero whatever the error. Mark all three knocks at each end.",
   implausible_drift:
     "The two clocks differ by more than 3%. A knock is probably wrong, or the video was exported in slow motion.",
   large_residual: "A mark is off by more than one video frame. Check it.",
@@ -305,8 +307,14 @@ function knocksOf(event: SyncEvent): number[] | null {
   for (const p of pairs) times[p.knock - 1] = p.referenceUs;
   return times;
 }
+/** The marked range and the cursor belong to the alignment they were set with. */
+function followAlignment() {
+  rangeStart = rangeEnd = null;
+  if (videoOpen && frameUs !== null) showFrame(frameUs);
+  render();
+}
 function changeSync(edit: (sync: SyncPair[]) => SyncPair[]) {
-  const before = JSON.stringify(ride().video?.sync),
+  const before = alignmentId(ride()),
     errors = editor!.change((r) => {
       r.video!.sync = edit(r.video!.sync);
     });
@@ -315,16 +323,14 @@ function changeSync(edit: (sync: SyncPair[]) => SyncPair[]) {
     render();
     return false;
   }
-  if (JSON.stringify(ride().video?.sync) !== before) {
-    rangeStart = rangeEnd = null;
-    const n = ride().labels.length;
+  if (alignmentId(ride()) !== before) {
+    const n = labelsToReview(ride()).length;
     say(
       n
-        ? `Alignment changed. ${n} labels keep their sensor times; check them against the video.`
+        ? `Alignment changed. Labels keep their sensor times: ${n} to check against the video and confirm.`
         : "Alignment updated.",
     );
-    if (frameUs !== null) showFrame(frameUs);
-    render();
+    followAlignment();
   }
   return true;
 }
@@ -525,6 +531,13 @@ function editLabel(id: string, edit: (l: Label) => void) {
   );
   if (failed) render();
 }
+function confirmLabel(id: string) {
+  if (ride().video && !videoOpen) {
+    say("Open the video of this ride first.", true);
+    return;
+  }
+  if (!fail(editor!.confirmLabel(id))) say("Label confirmed.");
+}
 function removeLabel(id: string) {
   editor!.change((r) => {
     r.labels = r.labels.filter((l) => l.id !== id);
@@ -559,6 +572,8 @@ function buildLabelRow(id: string): LabelRow {
     quality = named(document.createElement("select"), "Quality"),
     annotator = document.createElement("span"),
     note = named(document.createElement("input"), "Note"),
+    review = document.createElement("span"),
+    confirmButton = document.createElement("button"),
     remove = document.createElement("button");
   for (const a of rideActions) action.append(new Option(words(a), a));
   action.onchange = () =>
@@ -576,6 +591,10 @@ function buildLabelRow(id: string): LabelRow {
     editLabel(id, (l) => {
       l.note = note.value;
     });
+  review.className = "review";
+  confirmButton.textContent = "Confirm";
+  confirmButton.onclick = () => confirmLabel(id);
+  review.append("Needs review ", confirmButton);
   remove.textContent = "Delete";
   remove.onclick = (e) => {
     e.stopPropagation();
@@ -588,7 +607,16 @@ function buildLabelRow(id: string): LabelRow {
     if (l && e.target instanceof HTMLTableCellElement) moveCursor(l.startUs);
     draw();
   };
-  for (const child of [start, end, action, quality, annotator, note, remove]) {
+  for (const child of [
+    start,
+    end,
+    action,
+    quality,
+    annotator,
+    note,
+    review,
+    remove,
+  ]) {
     const cell = document.createElement("td");
     cell.append(child);
     row.append(cell);
@@ -602,6 +630,7 @@ function buildLabelRow(id: string): LabelRow {
       quality.value = `${l.quality ?? ""}`;
       annotator.textContent = l.annotator;
       setValue(note, l.note);
+      review.hidden = l.alignment === alignmentId(ride());
     },
   };
 }
@@ -906,11 +935,13 @@ onFile("import", async (file) => {
       sameVideo =
         old?.fileName === next.video?.fileName &&
         old?.durationUs === next.video?.durationUs;
+    const alignment = alignmentId(ride());
     if (fail(editor.replace(next))) return;
     if (videoOpen && !sameVideo) {
       closeVideo();
       render();
     }
+    if (alignmentId(ride()) !== alignment) followAlignment();
     say(
       `Imported ${next.labels.length} labels. Undo restores the previous ones.`,
     );
@@ -932,7 +963,8 @@ rideActions.forEach((action, i) => {
 /** Undo can bring back a ride whose video is not the open one. */
 function travel(step: "undo" | "redo") {
   if (!editor) return;
-  const before = ride().video;
+  const before = ride().video,
+    alignment = alignmentId(ride());
   editor[step]();
   const after = ride().video;
   if (
@@ -944,6 +976,7 @@ function travel(step: "undo" | "redo") {
     render();
     say("The video changed with this step. Open the matching file again.");
   }
+  if (alignmentId(ride()) !== alignment) followAlignment();
 }
 button("undo").onclick = () => travel("undo");
 button("redo").onclick = () => travel("redo");

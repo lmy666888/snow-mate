@@ -254,3 +254,69 @@ test("a different or unreadable video never keeps the old alignment", async ({
     ),
   ).toBe("blocked");
 });
+test("labels wait for review after the alignment changes", async ({ page }) => {
+  await open(page);
+  await mark(page, "start");
+  await mark(page, "end");
+  await page.locator("#annotator").fill("A001");
+  await page.keyboard.press("Escape");
+  for (const [frame, key] of [
+    [300, "i"],
+    [360, "o"],
+    [360, "1"],
+    [420, "o"],
+    [420, "2"],
+  ] as const) {
+    await show(page, frame);
+    await page.keyboard.press(key);
+  }
+  const rows = page.locator("#labels tr"),
+    waiting = page.locator(".review").filter({ visible: true }),
+    waitingIn = (row: number) =>
+      rows.nth(row).locator(".review").filter({ visible: true }),
+    sensor = page.locator("#sensor-time"),
+    blockers = page.locator("#blockers");
+  await expect(rows).toHaveCount(2);
+  await expect(waiting).toHaveCount(0);
+  await show(page, 420);
+  const before = await sensor.innerText(),
+    start = await rows.first().getByLabel("Start").inputValue();
+
+  // Move one mark by three frames.
+  await show(page, knockFrames[5] + 3);
+  await page.locator("#mark-end-3").click();
+  await expect(waiting).toHaveCount(2);
+  await expect(rows.first().getByLabel("Start")).toHaveValue(start);
+  await expect(blockers).toContainText("2 labels need review");
+  await expect(blockers).toContainText("residual");
+  // Labelling goes on; only the export is blocked.
+  await rows.first().getByRole("button", { name: "Confirm" }).click();
+  await expect(waiting).toHaveCount(1);
+  await page.reload();
+  await page.setInputFiles("#log", logFile());
+  await expect(waiting).toHaveCount(1);
+  // Without the video there is nothing to check a label against.
+  await rows.nth(1).getByRole("button", { name: "Confirm" }).click();
+  await expect(page.locator("#status")).toContainText("Open the video");
+  await expect(waiting).toHaveCount(1);
+
+  await page.setInputFiles("#video-file", videoFile());
+  await expect(time(page)).toHaveText("Video 0.000 s");
+  await show(page, knockFrames[5]);
+  await page.locator("#mark-end-3").click();
+  // Back to the first alignment: the confirmed label is now the odd one out.
+  await expect(waiting).toHaveCount(1);
+  await expect(waitingIn(1)).toHaveCount(0);
+  await page.locator("#undo").click();
+  await expect(waitingIn(1)).toHaveCount(1);
+  await page.locator("#redo").click();
+  await expect(waitingIn(1)).toHaveCount(0);
+
+  // Undo also restores where the shown frame lies on the sensor clock.
+  await show(page, 420);
+  await expect(sensor).toHaveText(before);
+  await page.locator("#undo").click();
+  await expect(sensor).not.toHaveText(before);
+  await page.locator("#redo").click();
+  await expect(sensor).toHaveText(before);
+});
