@@ -370,4 +370,6 @@ create policy rider_photo_delete on storage.objects for delete to authenticated
 
 -- ---------- realtime; row policies above decide who receives a change ----------
 alter publication supabase_realtime add table public.messages, public.matches;
+-- Realtime cannot apply row policies to deletions, so those are not published.
+alter publication supabase_realtime set (publish = 'insert, update');
 commit;

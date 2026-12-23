@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import i18n from "../i18n";
 import { useSocial } from "../stores/social";
+import { useMode } from "../stores/mode";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -10,8 +11,10 @@ export function AppProviders({ children }: React.PropsWithChildren) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let active = true;
-    void useSocial.persist
-      .rehydrate()
+    void Promise.all([
+      useSocial.persist.rehydrate(),
+      useMode.persist.rehydrate(),
+    ])
       .then(() => i18n.changeLanguage(useSocial.getState().language))
       .finally(() => {
         if (active) setReady(true);

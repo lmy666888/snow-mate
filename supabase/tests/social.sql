@@ -182,5 +182,6 @@ select test.denied('select * from public.my_matches()','anonymous: matches denie
 reset role;
 select test.ok((select array_agg(p.proname::text order by p.proname)=array['can_send_message','can_view_photo','can_view_rider'] from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and has_function_privilege('authenticated',p.oid,'execute')),'private helpers: only the three policy checks are callable');
 select test.ok((select count(*)=2 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public'),'realtime: messages and matches only');
+select test.ok((select pubinsert and pubupdate and not pubdelete and not pubtruncate from pg_publication where pubname='supabase_realtime'),'realtime: deletions, which skip row policies, are not published');
 \ir rule_golden.sql
 select 'All M1.3 Social policy checks passed.' as result;

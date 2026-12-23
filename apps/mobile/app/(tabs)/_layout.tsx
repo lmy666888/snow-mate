@@ -8,6 +8,7 @@ import {
   Users,
   UserRound,
 } from "lucide-react-native";
+import { useReducedMotion } from "../../src/hooks/useReducedMotion";
 import { colors } from "../../src/theme/tokens";
 const icons = {
   discover: Compass,
@@ -18,10 +19,12 @@ const icons = {
 };
 export default function TabsLayout() {
   useTranslation();
+  const reduced = useReducedMotion();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
+        animation: reduced ? "none" : "fade",
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {

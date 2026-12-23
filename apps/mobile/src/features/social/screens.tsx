@@ -1,20 +1,11 @@
-import React, { useCallback, useMemo, useState } from "react";
-import {
-  Animated,
-  ImageBackground,
-  PanResponder,
-  Pressable,
-  View,
-} from "react-native";
+import React, { useState } from "react";
+import { ImageBackground, Pressable, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import {
-  Heart,
   Info,
   MapPin,
   MessageCircle,
-  RotateCcw,
   SlidersHorizontal,
-  X,
 } from "lucide-react-native";
 import {
   AppButton,
@@ -33,7 +24,6 @@ import {
   go,
 } from "../../components/ui";
 import { colors as c } from "../../theme/tokens";
-import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { useSocial } from "../../stores/social";
 import { eligibility } from "../identity/model";
 import { useStorageError } from "../../services/storage";
@@ -43,63 +33,17 @@ import {
   defaultFilters,
   interests,
 } from "./demoRepository";
-import { displayDistance, distanceKm } from "../regions/model";
+import { SwipeDeck } from "../../components/motion/SwipeDeck";
+import { MatchMoment } from "../../components/motion/MatchMoment";
+import { Enter } from "../../components/motion/Enter";
+import { PersonAvatar } from "../matching/parts";
 import { RiderAvatar } from "./Avatar";
 import { images } from "./data";
 export function DiscoverScreen() {
   const state = useSocial(),
-    reduced = useReducedMotion(),
     storageError = useStorageError();
-  const [filters, setFilters] = useState(false),
-    [decision, setDecision] = useState(""),
-    [moving, setMoving] = useState(false);
-  const [position] = useState(() => new Animated.ValueXY());
-  const rider = demoRepository.list(state.region, state.filters, state)[0];
-  const move = useCallback(
-    (like: boolean) => {
-      if (!rider || moving) return;
-      setMoving(true);
-      setDecision(like ? "LIKE" : "PASS");
-      Animated.timing(position, {
-        toValue: { x: like ? 450 : -450, y: 0 },
-        duration: reduced ? 0 : 220,
-        useNativeDriver: true,
-      }).start(() => {
-        const match = state.swipe(rider.id, like ? "like" : "pass");
-        position.setValue({ x: 0, y: 0 });
-        setDecision("");
-        setMoving(false);
-        if (match) go(`/discover/match?id=${rider.id}`);
-      });
-    },
-    [rider, moving, position, reduced, state],
-  );
-  const responder = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) =>
-          !moving && Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy),
-        onPanResponderMove: (_, g) => {
-          position.setValue({ x: g.dx, y: g.dy * 0.1 });
-          setDecision(g.dx > 35 ? "LIKE" : g.dx < -35 ? "PASS" : "");
-        },
-        onPanResponderRelease: (_, g) => {
-          if (Math.abs(g.dx) > 100) move(g.dx > 0);
-          else {
-            setDecision("");
-            Animated.spring(position, {
-              toValue: { x: 0, y: 0 },
-              useNativeDriver: true,
-            }).start();
-          }
-        },
-        onPanResponderTerminate: () => {
-          setDecision("");
-          position.setValue({ x: 0, y: 0 });
-        },
-      }),
-    [moving, move, position],
-  );
+  const [filters, setFilters] = useState(false);
+  const riders = demoRepository.list(state.region, state.filters, state);
   const blockedReason = eligibility(state.identity);
   return (
     <ScreenContainer>
@@ -164,24 +108,16 @@ export function DiscoverScreen() {
           action="Settings"
           onPress={() => go("/profile/settings")}
         />
-      ) : rider ? (
-        <>
-          <Animated.View
-            {...responder.panHandlers}
-            style={{
-              transform: [
-                ...position.getTranslateTransform(),
-                {
-                  rotate: reduced
-                    ? "0deg"
-                    : position.x.interpolate({
-                        inputRange: [-250, 0, 250],
-                        outputRange: ["-10deg", "0deg", "10deg"],
-                      }),
-                },
-              ],
-            }}
-          >
+      ) : riders.length ? (
+        <SwipeDeck
+          items={riders}
+          onDecide={(rider, like) => {
+            if (state.swipe(rider.id, like ? "like" : "pass"))
+              go(`/discover/match?id=${rider.id}`);
+          }}
+          onUndo={state.undo}
+          undoDisabled={!state.lastSwipe}
+          render={(rider) => (
             <ImageBackground
               source={images.mountain}
               imageStyle={{ width: "100%", height: "100%", borderRadius: 24 }}
@@ -200,22 +136,6 @@ export function DiscoverScreen() {
                   onPress={() => go(`/discover/rider?id=${rider.id}`)}
                 />
               </Row>
-              {!!decision && (
-                <View
-                  style={{
-                    position: "absolute",
-                    top: 105,
-                    left: 20,
-                    padding: 12,
-                    borderRadius: 10,
-                    borderWidth: 2,
-                    borderColor: decision === "LIKE" ? c.green : c.coral,
-                    backgroundColor: c.surface,
-                  }}
-                >
-                  <AppText variant="title">{decision}</AppText>
-                </View>
-              )}
               <View
                 style={{ padding: 20, gap: 10, backgroundColor: c.overlay }}
               >
@@ -226,14 +146,7 @@ export function DiscoverScreen() {
                   <Badge>{rider.level}</Badge>
                   <Badge>{rider.stance}</Badge>
                 </Row>
-                <AppText variant="label">
-                  {rider.city} ·{" "}
-                  {displayDistance(
-                    distanceKm(state.region.city, rider.city),
-                    state.region.distanceUnit,
-                    state.language,
-                  )}
-                </AppText>
+                <AppText variant="label">{rider.city}</AppText>
                 <AppText variant="label">{rider.resort}</AppText>
                 <Row style={{ flexWrap: "wrap" }}>
                   {rider.interests.map((v) => (
@@ -246,28 +159,8 @@ export function DiscoverScreen() {
                 </PrototypeNote>
               </View>
             </ImageBackground>
-          </Animated.View>
-          <Row style={{ justifyContent: "center", gap: 28 }}>
-            <IconButton
-              icon={X}
-              label="Pass rider"
-              size={60}
-              onPress={() => move(false)}
-            />
-            <IconButton
-              icon={RotateCcw}
-              label="Undo last swipe"
-              onPress={state.undo}
-            />
-            <IconButton
-              icon={Heart}
-              label="Like rider"
-              size={60}
-              accent
-              onPress={() => move(true)}
-            />
-          </Row>
-        </>
+          )}
+        />
       ) : (
         <EmptyState
           title="A little more room to explore."
@@ -408,10 +301,10 @@ export function MatchScreen() {
           >
             Same mountain.{"\n"}New connection.
           </AppText>
-          <View style={{ alignItems: "center", padding: 30 }}>
-            <RiderAvatar rider={rider} size={130} />
-            <Heart size={30} color={c.accent} style={{ marginTop: 18 }} />
-          </View>
+          <MatchMoment
+            left={<PersonAvatar name={state.identity.name} size={120} />}
+            right={<RiderAvatar rider={rider} size={120} />}
+          />
           <AppText
             localize={false}
             variant="title"
@@ -461,25 +354,26 @@ export function MatchesScreen() {
           onPress={() => go("/(tabs)/discover")}
         />
       ) : (
-        matched.map((r) => (
-          <Pressable
-            accessibilityRole="button"
-            key={r.id}
-            onPress={() => go(`/discover/chat?id=${r.id}`)}
-          >
-            <AppCard>
-              <Row>
-                <RiderAvatar rider={r} size={54} />
-                <View style={{ flex: 1, gap: 4 }}>
-                  <AppText variant="title" style={{ fontSize: 20 }}>
-                    {r.name}
-                  </AppText>
-                  <AppText variant="label">{r.city}</AppText>
-                  <Badge>FICTIONAL DEMO</Badge>
-                </View>
-              </Row>
-            </AppCard>
-          </Pressable>
+        matched.map((r, i) => (
+          <Enter key={r.id} index={i}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => go(`/discover/chat?id=${r.id}`)}
+            >
+              <AppCard>
+                <Row>
+                  <RiderAvatar rider={r} size={54} />
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <AppText variant="title" style={{ fontSize: 20 }}>
+                      {r.name}
+                    </AppText>
+                    <AppText variant="label">{r.city}</AppText>
+                    <Badge>FICTIONAL DEMO</Badge>
+                  </View>
+                </Row>
+              </AppCard>
+            </Pressable>
+          </Enter>
         ))
       )}
     </ScreenContainer>

@@ -13,6 +13,14 @@
     "test": "tsx --test apps/mobile/tests/*.test.ts",
     "test:ui": "node scripts/build-metadata.mjs && playwright test",
     "test:db": "bash scripts/test-db.sh",
+    "test:db:supabase": "bash scripts/test-db-supabase.sh",
+    "test:social": "playwright test -c playwright.social.config.ts",
+    "social:demo": "tsx scripts/social-demo.ts",
+    "backend:start": "supabase start -x studio,imgproxy,logflare,vector,edge-runtime,supavisor,postgres-meta && node scripts/backend-env.mjs",
+    "backend:stop": "supabase stop",
+    "backend:reset": "supabase db reset --local",
+    "recommender": "PYTHONPATH=ml .local/ml/bin/python -m recommender",
+    "recommender:golden": "PYTHONPATH=ml .local/ml/bin/python -m recommender.golden",
     "version:sync": "node scripts/sync-version.mjs",
     "version:check": "node scripts/sync-version.mjs --check",
     "security": "node scripts/security-scan.mjs",
@@ -42,6 +50,7 @@
     "eslint": "^9.39.0",
     "eslint-config-expo": "~58.0.0",
     "prettier": "^3.10.1",
+    "supabase": "3.7.0",
     "tsx": "^4.20.0"
   }
 }

@@ -22,7 +22,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Choose photos to save privately on this device. Snowmate does not upload them.",
+          "photosPermission": "Choose photos for your profile. In demo mode they stay on this device. In account mode the photo you choose is uploaded.",
           "cameraPermission": false,
           "microphonePermission": false
         }
