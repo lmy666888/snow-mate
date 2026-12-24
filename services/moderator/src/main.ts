@@ -1,5 +1,5 @@
 import { localServer } from "./local.ts";
-import { runChecks, runCleanup, runDeletions } from "./service.ts";
+import { runChecks, runCleanup, runDeletions, runPurge } from "./service.ts";
 const db = localServer();
 let running = true;
 for (const signal of ["SIGINT", "SIGTERM"] as const)
@@ -9,7 +9,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const)
 console.log("Moderation service: local rules only, local Supabase only.");
 while (running) {
   let work = 0;
-  for (const step of [runChecks, runCleanup, runDeletions])
+  for (const step of [runChecks, runCleanup, runDeletions, runPurge])
     try {
       work += await step(db);
     } catch (error) {

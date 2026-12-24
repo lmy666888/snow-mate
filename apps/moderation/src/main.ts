@@ -60,15 +60,21 @@ interface QueueRow {
   reports: number;
   mine: boolean;
   taken: boolean;
+  burst: boolean;
+}
+interface Content {
+  body: string;
+  state?: string;
+  tags?: string[];
+  ride_card?: Record<string, unknown> | null;
+  media?: { bucket: string; path: string; clean: boolean; alt: string }[];
 }
 interface Detail extends Omit<QueueRow, "reports"> {
-  content: {
-    body: string;
-    state?: string;
-    tags?: string[];
-    ride_card?: Record<string, unknown> | null;
-    media?: { bucket: string; path: string; clean: boolean; alt: string }[];
-  } | null;
+  content: Content | null;
+  /** The author has deleted it. Only reviewers still see it. */
+  deleted: boolean;
+  /** Reported versions of a profile that was edited afterwards. */
+  earlier: Content[];
   appeal: string | null;
   reports: { category: string; reason: string }[];
   history: { decision: string; category: string; at: string }[];
@@ -84,6 +90,7 @@ function el<K extends keyof HTMLElementTagNameMap>(
   node.append(...children);
   return node;
 }
+const BURST = "短时间大量举报";
 const time = (value: string) => new Date(value).toLocaleString("zh-CN");
 async function rpc<T>(name: string, args: Record<string, unknown> = {}) {
   const { data, error } = await db.rpc(name, args);
@@ -151,7 +158,9 @@ async function queue(): Promise<Node[]> {
         el("td", { textContent: CATEGORY[row.category] ?? row.category }),
         el("td", { textContent: KIND[row.kind] }),
         el("td", { textContent: SOURCE[row.source] }),
-        el("td", { textContent: String(row.reports) }),
+        el("td", {
+          textContent: `${row.reports}${row.burst ? ` · ${BURST}` : ""}`,
+        }),
         el("td", {
           className: row.overdue ? "late" : "",
           textContent: `${time(row.due_at)}${row.overdue ? "（已超时）" : ""}`,
@@ -227,6 +236,19 @@ async function picture(item: {
         ]),
   );
 }
+async function body(c: Content): Promise<Node[]> {
+  return [
+    el("p", { className: "content", textContent: c.body || "（没有文字）" }),
+    ...(c.ride_card
+      ? [
+          el("p", {
+            textContent: `滑行成绩：${JSON.stringify(c.ride_card)}`,
+          }),
+        ]
+      : []),
+    ...(await Promise.all((c.media ?? []).map(picture))),
+  ];
+}
 async function detail(id: string): Promise<Node[]> {
   const c = await rpc<Detail>("admin_open_case", { target: id });
   const outcome = el("select");
@@ -266,22 +288,21 @@ async function detail(id: string): Promise<Node[]> {
     { className: "card" },
     el("h2", { textContent: "内容" }),
   );
-  if (c.content) {
+  if (c.deleted)
     content.append(
       el("p", {
-        className: "content",
-        textContent: c.content.body || "（没有文字）",
+        className: "late",
+        textContent:
+          "作者已删除这项内容，其他人都看不到。仍然需要作出决定，决定会计入作者的历史。选“通过”不会恢复它。",
       }),
     );
-    if (c.content.ride_card)
-      content.append(
-        el("p", {
-          textContent: `滑行成绩：${JSON.stringify(c.content.ride_card)}`,
-        }),
-      );
-    for (const item of c.content.media ?? [])
-      content.append(await picture(item));
-  } else content.append(el("p", { textContent: "内容已不存在。" }));
+  if (c.content) content.append(...(await body(c.content)));
+  else content.append(el("p", { textContent: "内容已不存在。" }));
+  for (const old of c.earlier)
+    content.append(
+      el("h3", { textContent: "修改前的版本" }),
+      ...(await body(old)),
+    );
   const facts = el(
     "section",
     { className: "card" },
@@ -290,6 +311,13 @@ async function detail(id: string): Promise<Node[]> {
     }),
     el("p", { textContent: `处理时限：${time(c.due_at)}` }),
   );
+  if (c.burst)
+    facts.append(
+      el("p", {
+        className: "late",
+        textContent: `${BURST}。可能是有人滥用举报，也可能是真的紧急。请照常查看内容。`,
+      }),
+    );
   if (c.appeal)
     facts.append(
       el("h3", { textContent: "申诉说明" }),
@@ -328,7 +356,7 @@ async function detail(id: string): Promise<Node[]> {
       el("p", {
         className: "late",
         textContent:
-          "这类内容可能涉及法定义务。不要下载、转发或截图。上线前须由律师确定处理流程。",
+          "这类内容可能涉及法定义务。不要下载、转发或截图。上线前须由律师确定处理流程。以“未成年人安全”结案的已删除内容不会自动清除；如果是误报，请改选实际类别。",
       }),
     );
   return [content, facts, decide];

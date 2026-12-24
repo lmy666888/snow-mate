@@ -121,9 +121,24 @@ export async function listFiles(
 async function removeFolder(db: SupabaseClient, userId: string) {
   for (const bucket of BUCKETS) {
     const paths = await listFiles(db, bucket, userId);
-    for (let i = 0; i < paths.length; i += 100)
-      await must(db.storage.from(bucket).remove(paths.slice(i, i + 100)));
+    for (let i = 0; i < paths.length; i += 100) {
+      const part = paths.slice(i, i + 100),
+        // An open case still needs these. They are cleared with the case.
+        held = new Set(
+          await must<string[]>(db.rpc("held_files", { paths: part })),
+        ),
+        free = part.filter((path) => !held.has(path));
+      if (free.length) await must(db.storage.from(bucket).remove(free));
+    }
   }
+}
+let nextPurge = 0;
+/** Clears kept content and email records after their period. Once an hour is enough. */
+export async function runPurge(db: SupabaseClient) {
+  if (Date.now() < nextPurge) return 0;
+  const cleared = await must<number>(db.rpc("purge_expired"));
+  nextPurge = Date.now() + 3_600_000;
+  return cleared;
 }
 /** Files, sign-in, then files again for an upload that was still running. */
 export async function runDeletions(db: SupabaseClient) {
