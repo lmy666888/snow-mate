@@ -13,13 +13,15 @@ export function writeSyntheticDay(
   sink: (bytes: Uint8Array) => void,
   /** Seconds in which the app was not running. */
   dead: readonly [number, number][] = [],
+  /** Only for tests of the screens: what a file from a phone says of itself. */
+  origin = "synthetic",
 ) {
   const w = chunkWriter(),
     // The first pass gives the slow sensors, the second one streams the motion.
     { input, truth } = generateDay(steps, seed),
     head = {
       schema: "snowmate.recording",
-      origin: "synthetic",
+      origin,
       device: "Generated",
     };
   const isDead = (s: number) => dead.some(([a, b]) => s >= a && s < b);

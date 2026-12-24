@@ -18,6 +18,8 @@ Milestones and SemVer are separate identifiers. A published tag is immutable.
 - Coach shows the whole day: a map colored by demo score, details of each run, a score curve, practice and small achievements that never reward speed or long days. One press makes a community ride card, and a picture leaves the map out unless asked.
 - M1.4 Ride Map, part 2: fly from the day overview into a 3D replay with play, pause, scrubbing, four speeds, and third- or first-person view. A bundled MapLibre page draws an invented mountain without any network request. Without WebGL the flat map is shown.
 - `packages/hud-frame`: a versioned frame for HUD displays, allowed for replay only. First-person replay shows a simulated HUD whose edge angle is an estimate from the track.
+- Ride recording for the installed iPhone app: a local native module writes raw GPS, pressure, acceleration and rotation to an append-only file on the phone. A damaged or cut-off file stays readable, and gaps stay gaps. Compiled code and generated data only; nothing has been tested on a phone yet.
+- A recorded day opens in the day overview and a flat replay, marked as a real recording and without the invented mountain. `pnpm phone` prepares a Release build for a free Apple account.
 - Hardware Lab V0.1: standalone desktop simulation of a proposed motion pod with recording, replay and export.
 - Lab roll and pitch relative to horizontal, with stationary calibration, `speed-aided` or `inertial-only` mode, and toe/heel edge from session stance.
 - Measured sampling rate, jitter and clock deviation for sensor streams.
