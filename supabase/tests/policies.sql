@@ -1,7 +1,7 @@
 \set a '00000000-0000-0000-0000-000000000001'
 \set b '00000000-0000-0000-0000-000000000002'
 \set outsider '00000000-0000-0000-0000-000000000003'
-insert into auth.users(id) values (:'a'),(:'b'),(:'outsider');
+insert into auth.users(id,email) select v.id::uuid, v.id||'@policy.test' from (values (:'a'),(:'b'),(:'outsider')) v(id);
 insert into public.profiles(id,display_name) values(:'a','A'),(:'b','B'),(:'outsider','C');
 -- Adults who were recommended to each other: both are required for a swipe since M1.3.
 insert into public.rider_private(user_id,birth_date) values(:'a','1990-01-01'),(:'b','1991-01-01'),(:'outsider','1992-01-01');

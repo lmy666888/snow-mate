@@ -7,6 +7,11 @@ Milestones and SemVer are separate identifiers. A published tag is immutable.
 ### Added
 
 - M1.3 Social, on a local Supabase only: account mode next to demo mode, riding buddies and opt-in dating, chat after two likes, first-speaker choice, 24-hour in-app reminder, blocking, reports and safety tips. Ages are self-declared and not verified.
+- Community on a local Supabase: For you, Nearby resorts and Following feeds, order by time, circles, pictures, simulated ride cards, comments, likes, saves, follows and share pictures without place, date or name.
+- Moderation: every post and comment is checked before others see it, failures and pictures go to a person, with reports, appeals, notices, an append-only log and a local review console. The rules are simple and no accuracy is claimed.
+- Data export and account deletion inside the app, including picture files and the sign-in. Content under review is kept for reviewers only, then cleared after a configurable period.
+- A suspended email cannot start again, and one account can hide at most three items a day by reporting.
+- Draft compliance documents in `docs/compliance`, all awaiting review by a lawyer.
 - Recommendations with hard filters, two-sided rule scoring, reasons, 10% exploration and exposure limits. `ml/recommender` compares four baselines on synthetic riders; the numbers say nothing about real people.
 - Animated swipe deck, match moment, list entrance, skeletons and tab transitions, all respecting reduced motion.
 - Hardware Lab V0.1: standalone desktop simulation of a proposed motion pod with recording, replay and export.

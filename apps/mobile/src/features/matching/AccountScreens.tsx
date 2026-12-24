@@ -23,6 +23,7 @@ import {
   clearHistory,
   deleteDating,
   replacePhoto,
+  requestProfileReview,
   saveAccount,
   saveDating,
   savePreferences,
@@ -157,6 +158,11 @@ export function AccountSignInScreen() {
           />
           <InfoRow label="Dating" onPress={() => go("/account/dating")} />
           <InfoRow label="Your safety" onPress={() => go("/account/safety")} />
+          <InfoRow label="Notices" onPress={() => go("/community/notices")} />
+          <InfoRow
+            label="Download or delete my data"
+            onPress={() => go("/account/data")}
+          />
           <AppButton
             label="Sign out"
             variant="secondary"
@@ -226,6 +232,47 @@ const countries: Record<string, string> = {
   CA: "Canada",
   CN: "China",
 };
+/** Says how to ask for a review, and gives no reason. */
+function ProfileRefused() {
+  const { error, busy, run } = useProblem(),
+    [words, setWords] = useState(""),
+    [sent, setSent] = useState(false);
+  return (
+    <AppCard style={{ borderColor: c.coral }}>
+      <AppText variant="title" accessibilityRole="alert">
+        We cannot create a profile for this sign-in.
+      </AppText>
+      <AppText>
+        If you think this is a mistake, ask a person to look at it. If they
+        agree, you can save your profile here with the same email. Each decision
+        is reviewed once.
+      </AppText>
+      {sent ? (
+        <AppText accessibilityRole="alert">
+          Request sent. Try to save your profile again in a few days.
+        </AppText>
+      ) : (
+        <>
+          <Field
+            label="Why should we look again?"
+            value={words}
+            onChangeText={setWords}
+            multiline
+          />
+          <AppButton
+            label="Ask for a review"
+            variant="secondary"
+            disabled={busy || !words.trim() || words.length > 1000}
+            onPress={() =>
+              void run(() => requestProfileReview(words.trim())).then(setSent)
+            }
+          />
+        </>
+      )}
+      {!!error && <Problem error={error} />}
+    </AppCard>
+  );
+}
 function Setup({ account, userId }: { account: Account; userId: string }) {
   const { i18n } = useTranslation(),
     client = useQueryClient(),
@@ -402,7 +449,11 @@ function Setup({ account, userId }: { account: Account; userId: string }) {
           onChange={setLanguages}
         />
       </AppCard>
-      {!!error && <Problem error={error} />}
+      {(error as Error | null)?.message === "profile_refused" ? (
+        <ProfileRefused />
+      ) : (
+        !!error && <Problem error={error} />
+      )}
       <AppButton
         label="Save profile"
         disabled={busy || !name.trim() || name.length > 60 || !!problem}

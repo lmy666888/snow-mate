@@ -16,10 +16,18 @@ export default defineConfig({
     reducedMotion: "reduce",
     trace: "retain-on-failure",
   },
-  webServer: {
-    command: "pnpm --filter @snowmate/mobile exec expo start --web --port 8082",
-    url: "http://127.0.0.1:8082",
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command:
+        "pnpm --filter @snowmate/mobile exec expo start --web --port 8082",
+      url: "http://127.0.0.1:8082",
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      command: "pnpm moderation:console",
+      url: "http://127.0.0.1:4175",
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 });
