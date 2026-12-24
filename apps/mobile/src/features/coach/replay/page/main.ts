@@ -383,8 +383,8 @@ function start({ terrain, runs, selected, reduced: calm }: Load) {
   }
   function frame(time: number) {
     requestAnimationFrame(frame);
-    // After a pause or a hidden page the ride goes on where it was.
-    const passed = Math.min(0.1, (time - lastFrame) / 1000);
+    // Slow drawing leaves out pictures but never slows the ride down.
+    const passed = Math.min(5, Math.max(0, time - lastFrame) / 1000);
     lastFrame = time;
     if (!playing || flight) {
       frames = 0;
@@ -416,12 +416,19 @@ function start({ terrain, runs, selected, reduced: calm }: Load) {
     if (p)
       bearing = turnTo(bearing, p.bearing, 1 - Math.exp(-passed * rate * 1.2));
     draw();
-    trail();
+    const smoothly = following() && !reduced;
+    if (smoothly) trail();
     if (time - lastTick >= 100 || !playing) {
       lastTick = time;
+      // A still or distant camera needs fewer redraws.
+      if (!smoothly) trail();
       tick();
     }
   }
+  // A hidden page draws nothing. The ride goes on where it was.
+  document.addEventListener("visibilitychange", () => {
+    lastFrame = performance.now();
+  });
   take(shown);
   map.once("idle", () => {
     trail();

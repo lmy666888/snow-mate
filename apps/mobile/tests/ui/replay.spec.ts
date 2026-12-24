@@ -171,6 +171,30 @@ test("reduced motion: no flight, and lost signal is skipped, not invented", asyn
   await button(page, "Pause").click();
 });
 
+test("a slow device leaves out pictures but keeps the time", async ({
+  page,
+}) => {
+  // Two pictures a second inside the map page
+  await page.addInitScript(() => {
+    if (window.parent === window) return;
+    const next = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (f) => window.setTimeout(() => next(f), 500);
+    window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+  });
+  await page.goto("/coach/replay?run=6");
+  await arrived(page);
+  await button(page, "Play").click();
+  await expect.poll(() => time(page)).toBeGreaterThan(0);
+  const from = await time(page),
+    began = Date.now();
+  await page.waitForTimeout(15_000);
+  const shown = (await time(page)) - from,
+    real = (Date.now() - began) / 1000;
+  // Up to one slow picture and one second of rounding at each end
+  expect(Math.abs(shown - real)).toBeLessThan(real * 0.4);
+  await button(page, "Pause").click();
+});
+
 test("without WebGL the flat map is shown", async ({ page }) => {
   await page.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext;
