@@ -23,9 +23,12 @@ const sdk = run('xcrun', '--sdk', 'iphonesimulator', '--show-sdk-path');
 run('xcrun', '--sdk', 'iphonesimulator', 'swiftc', '-swift-version', '5', '-target', 'arm64-apple-ios17.0-simulator', '-sdk', sdk, '-o', join(app, 'Host'),
  join(source, 'ios/RideFile.swift'), join(source, 'ios/RideRecorder.swift'), join(source, 'tests/host/main.swift'));
 run('codesign', '--force', '--sign', '-', app);
-const { devicetypes, runtimes } = JSON.parse(sim('list', '--json'));
-const runtime = runtimes.filter((r) => r.isAvailable && r.platform === 'iOS').at(-1);
-const type = runtime.supportedDeviceTypes.findLast((d) => /^iPhone \d+/.test(d.name)) ?? devicetypes.at(-1);
+// Some versions of iOS come once more for a single model, so model and version are chosen together.
+const { runtimes } = JSON.parse(sim('list', '--json'));
+const pairs = runtimes.filter((r) => r.isAvailable && r.platform === 'iOS')
+ .flatMap((runtime) => runtime.supportedDeviceTypes.filter((d) => /^iPhone \d+/.test(d.name)).map((type) => ({ runtime, type })));
+assert.ok(pairs.length, runtimes.map((r) => r.identifier).join());
+const { runtime, type } = pairs.at(-1);
 const device = sim('create', 'snowmate-recorder-test', type.identifier, runtime.identifier);
 console.log(`${type.name}, ${runtime.name}`);
 try {
