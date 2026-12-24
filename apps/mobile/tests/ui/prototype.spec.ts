@@ -355,6 +355,10 @@ test("touch drag, compact navigation, trip/pricing and synthetic coach regressio
   await page
     .getByRole("button", { name: "Explore the demo", exact: true })
     .click();
+  // The finger must land on the card, not on the page that is still leaving.
+  await expect(
+    page.getByRole("button", { name: "Pass rider", exact: true }),
+  ).toBeVisible();
   const touch = await page.context().newCDPSession(page);
   await touch.send("Input.dispatchTouchEvent", {
     type: "touchStart",
