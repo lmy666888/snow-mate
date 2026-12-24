@@ -16,6 +16,8 @@ Milestones and SemVer are separate identifiers. A published tag is immutable.
 - Animated swipe deck, match moment, list entrance, skeletons and tab transitions, all respecting reduced motion.
 - M1.4 Ride Map, part 1, on generated data only: `packages/ride-track` turns phone GPS, pressure and motion into runs, lifts, distance, descent, moves and possible falls. Lost signal is marked, never filled in.
 - Coach shows the whole day: a map colored by demo score, details of each run, a score curve, practice and small achievements that never reward speed or long days. One press makes a community ride card, and a picture leaves the map out unless asked.
+- M1.4 Ride Map, part 2: fly from the day overview into a 3D replay with play, pause, scrubbing, four speeds, and third- or first-person view. A bundled MapLibre page draws an invented mountain without any network request. Without WebGL the flat map is shown.
+- `packages/hud-frame`: a versioned frame for HUD displays, allowed for replay only. First-person replay shows a simulated HUD whose edge angle is an estimate from the track.
 - Hardware Lab V0.1: standalone desktop simulation of a proposed motion pod with recording, replay and export.
 - Lab roll and pitch relative to horizontal, with stationary calibration, `speed-aided` or `inertial-only` mode, and toe/heel edge from session stance.
 - Measured sampling rate, jitter and clock deviation for sensor streams.

@@ -1,10 +1,14 @@
-/** Writes the demo day the app shows: generated sensor data, analysed by the
+/** Writes the demo day and its invented mountain for the app: generated sensor data, analysed by the
  * same code that will read a phone. `--check` fails when the file is out of date. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { analyseDay, type RideDay } from "../packages/ride-track/src/index";
-import { DEMO_DAY, generateDay } from "../packages/ride-track/src/synthetic";
-const file = new URL(
-  "../apps/mobile/src/features/coach/day/demoDay.json",
+import {
+  DEMO_DAY,
+  generateDay,
+  generateTerrain,
+} from "../packages/ride-track/src/synthetic";
+const folder = new URL(
+  "../apps/mobile/src/features/coach/day/",
   import.meta.url,
 );
 const day = analyseDay(generateDay(DEMO_DAY, 1).input);
@@ -24,7 +28,8 @@ const thin: RideDay = {
     track: s.track.map((piece) =>
       piece.filter(
         (_, i) =>
-          i % (s.kind === "run" ? 2 : 8) === 0 || i === piece.length - 1,
+          // The replay needs every second of a run.
+          s.kind === "run" || i % 8 === 0 || i === piece.length - 1,
       ),
     ),
   })),
@@ -35,13 +40,17 @@ const text =
       ? Number(value.toFixed(digits[key] ?? 1))
       : value,
   ) + "\n";
-if (process.argv.includes("--check")) {
-  if (readFileSync(file, "utf8") !== text) {
-    console.error("demoDay.json is out of date. Run `pnpm ride-day`.");
+const files = {
+  "demoDay.json": text,
+  "demoTerrain.json": JSON.stringify(generateTerrain()) + "\n",
+};
+for (const [name, content] of Object.entries(files)) {
+  const file = new URL(name, folder);
+  if (!process.argv.includes("--check")) {
+    writeFileSync(file, content);
+    console.log(`Wrote ${name}, ${Math.round(content.length / 1024)} kB.`);
+  } else if (readFileSync(file, "utf8") !== content) {
+    console.error(`${name} is out of date. Run \`pnpm ride-day\`.`);
     process.exit(1);
-  }
-  console.log("PASS: the demo day matches the analysis.");
-} else {
-  writeFileSync(file, text);
-  console.log(`Wrote ${Math.round(text.length / 1024)} kB.`);
+  } else console.log(`PASS: ${name} matches the generator.`);
 }

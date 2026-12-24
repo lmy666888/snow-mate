@@ -6,7 +6,7 @@
 | M1.1 | 1.1.0 | Identity/onboarding/photos, en/zh, manual regions, profile redesign, 40 fictional riders, persistent demo discovery, motion contracts | Development authorized; merge/tag/release require owner approval |
 | M1.2 | 1.2.0 | Real sensor capture. First step: one bench node, IMU to microSD to PC parser to Hardware Lab replay | Development authorized by owner 2026-12-22; merge/tag/release require owner approval |
 | M1.3 Social | 1.3.0 | Matching for riding buddies and opt-in dating, chat, two-sided recommendations, motion design. Community feed, moderation, data export and account deletion. Runs on a local Supabase only | Resumed by owner 2026-12-23; merge/tag/release require owner approval |
-| M1.4 Ride Map | 1.4.0 | Part 1: tracks from phone GPS, pressure and motion, and the day overview in Coach. Part 2, in a later pull request: one page for 2D and 3D maps, replay, and a versioned HUD frame. Generated data only | Development authorized by owner 2026-12-23; merge/tag/release require owner approval |
+| M1.4 Ride Map | 1.4.0 | Part 1: tracks from phone GPS, pressure and motion, and the day overview in Coach. Part 2: one packed page for 2D and 3D replay, first- and third-person view, a versioned HUD frame and a simulated HUD. Generated data only; phones not tested | Development authorized by owner 2026-12-23; merge/tag/release require owner approval |
 | Unscheduled | – | AI trips, verified pricing | Paused by owner 2026-12-22 |
 | M2.0 | 2.0.0 | Hosted Supabase, verified identity, integrated device alpha | Not authorized |
 
