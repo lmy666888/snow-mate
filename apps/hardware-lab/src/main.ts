@@ -67,13 +67,15 @@ button("view-reset", () => {
   text("rotate", "Rotate view");
 });
 const descriptions = [
-  "Concept envelope: 46 × 32 × 16 mm. Preliminary, unvalidated geometry; not manufacturing-ready CAD.",
+  "Concept envelope: 46 × 32 × 16 mm. The bench IMU board is 42.9 mm long, which leaves 1.5 mm at each end for walls and seal: these parts need a larger box or a smaller board.",
   "Adjustable boot / lower-leg strap. Retention, fit, comfort and release safety untested.",
   "Rechargeable Li-Po concept. Capacity, charging protection and cold-weather performance not selected or validated.",
-  "Seeed XIAO nRF52840 Sense. Bench firmware logs to microSD; no wearable board, power budget or thermal design.",
-  "TDK ICM-45686 six-axis IMU at 200 Hz. Placement and calibration require bench and on-snow validation.",
+  "Seeed XIAO nRF52840 Sense, 21 × 17.8 mm (Seeed). Bench firmware logs to microSD; no wearable board, power budget or thermal design.",
+  "TDK ICM-45686 six-axis IMU at 200 Hz, 2.5 × 3 × 0.81 mm (TDK DS-000577). Placement and calibration require bench and on-snow validation.",
   "BLE antenna region concept. Keep-out, body detuning and RF performance unvalidated.",
   "Charging interface concept. Connector, protection, sealing and ingress resistance unspecified.",
+  "MIKROE-6514 board that carries the IMU, 42.9 × 25.4 mm (MikroElektronika). Its height is not published; the drawn thickness is only illustrative.",
+  "Adafruit 4682 microSD board, 25.4 × 22.8 × 3.5 mm (Adafruit).",
 ];
 document.querySelectorAll<HTMLButtonElement>("[data-part]").forEach(
   (b) =>

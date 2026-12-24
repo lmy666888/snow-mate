@@ -7,8 +7,9 @@
 
 namespace motion {
 
-// 8 KB / 16-byte frames. Slightly less already counts as full: harmless.
-constexpr uint16_t kFifoCapacity = 512, kFifoNearlyFull = 500;
+// 8 KB / 16-byte frames. TDK's driver sets a depth that is probably 496 frames,
+// so "full" starts below that. Counting a FIFO as full too early is harmless.
+constexpr uint16_t kFifoCapacity = 512, kFifoNearlyFull = 480;
 
 class FifoTimeline {
  public:

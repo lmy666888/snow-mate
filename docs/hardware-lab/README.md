@@ -35,9 +35,12 @@ For a 16:9 demonstration click **Presentation mode**. Labels are English through
 | JSON/CSV export and timed recorded-packet replay                  | Implemented, memory-only                                      |
 | Sampling rates / noise / drift / loss / interruption              | Implemented simulation                                        |
 | XIAO nRF52840 Sense + ICM-45686 bench firmware                    | Compiles; not run on hardware                                 |
+| Schematic, timing diagrams and simulated firmware runs            | Checked by software only; nothing built                       |
 | Pod log parser, quality report, lab import                        | Implemented; tested with synthetic files only                 |
 | Li-Po, BLE, charging, antenna                                     | Proposed hardware; not integrated                             |
 | GPS / flash / pressure / EMG / cloud                              | Proposed or future; not implemented                           |
 | Coaching, scientific accuracy, manufacturing readiness            | Not established                                               |
+
+Open `/lab/simulation` for the schematic, timing diagrams and simulated firmware runs.
 
 See [architecture and analysis](ARCHITECTURE.md), [hardware and BOM](HARDWARE_CONCEPT.md), [bench guide (Chinese)](BENCH_GUIDE.md), [proposed BLE contract](BLE_CONTRACT.md), [integration roadmap](ROADMAP.md), [verification](TEST_RESULTS.md), and [60-second script](DEMO_SCRIPT.md).

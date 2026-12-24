@@ -1,0 +1,5 @@
+"Reference","Value","Manufacturer","MPN","Quantity","Description","Datasheet"
+"SW1","Push button","","","1","Momentary push button, normally open",""
+"U1","XIAO nRF52840 Sense","Seeed Studio","102010469","1","Seeed Studio XIAO nRF52840 Sense, pins as printed on the board","https://wiki.seeedstudio.com/XIAO_BLE/"
+"U2","ICM-45686 module (SPI)","MikroElektronika","MIKROE-6514","1","ICM-45686 module, SPI, 3.3 V (MIKROE-6514 pin numbers)","https://www.farnell.com/datasheets/4420393.pdf"
+"U3","Adafruit 4682 microSD","Adafruit","4682","1","Adafruit 4682 microSD breakout, 3 V only. Pin numbers are the printed names","https://learn.adafruit.com/adafruit-microsd-spi-sdio"

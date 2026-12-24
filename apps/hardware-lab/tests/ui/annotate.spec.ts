@@ -63,7 +63,12 @@ test("align, label with the keyboard, undo, reload, export and import", async ({
     external: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("request", (r) => {
-    if (!/^(http:\/\/127\.0\.0\.1:4174\/|blob:)/.test(r.url()) || r.postData())
+    if (
+      ![`${testInfo.project.use.baseURL}/`, "blob:"].some((own) =>
+        r.url().startsWith(own),
+      ) ||
+      r.postData()
+    )
       external.push(r.url());
   });
   await open(page);

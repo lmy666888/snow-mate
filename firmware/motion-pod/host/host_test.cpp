@@ -75,6 +75,7 @@ static void testClock() {
 struct Rig {
   FifoTimeline timeline{200};
   uint32_t imuUs, mcuUs;
+  size_t capacity = kFifoCapacity;
   uint32_t next = 0, first = 0;  // next sample; sample with sequence 0
   uint32_t resetAt = 0;          // restart after this sample, as calibration does
   uint32_t reported = 0, wrong = 0;
@@ -86,7 +87,7 @@ struct Rig {
       : imuUs(imu), mcuUs(mcu) {}
   void produce(uint32_t n) {
     for (; n; n--, next++)
-      if (fifo.size() < kFifoCapacity) fifo.push_back(next);
+      if (fifo.size() < capacity) fifo.push_back(next);
   }
   uint16_t drain() {
     uint32_t k = 0;
@@ -189,6 +190,38 @@ static void testFullFifoWithBadFrames() {
                mcuUs);
       rig.expect(name, lost + c.n);
     }
+}
+
+// The driver's FIFO depth setting probably gives 496 frames, not 512. Both
+// have to work, and a nearly full FIFO must not report a loss.
+static void testFifoSizes() {
+  char name[96];
+  for (uint32_t mcuUs : {5000u, 5050u, 4950u}) {
+    for (uint32_t capacity : {496u, 512u})
+      for (uint32_t lost : {1u, 13u, 300u, 4000u}) {
+        Rig rig(5000, mcuUs);
+        rig.capacity = capacity;
+        rig.run(2000);
+        rig.produce(capacity + lost);
+        rig.drain();
+        rig.run(200);
+        snprintf(name, sizeof name, "FIFO of %u, %u lost (MCU %u us)", capacity,
+                 lost, mcuUs);
+        rig.expect(name, lost);
+      }
+    for (uint32_t waiting : {479u, 480u, 495u, 496u})
+      for (uint32_t bad : {0u, 14u}) {
+        Rig rig(5000, mcuUs);
+        rig.run(2000);
+        rig.spoil(rig.next + waiting - bad, bad);
+        rig.produce(waiting);
+        rig.drain();
+        rig.run(200);
+        snprintf(name, sizeof name, "%u waiting, last %u bad (MCU %u us)",
+                 waiting, bad, mcuUs);
+        rig.expect(name, bad);
+      }
+  }
 }
 
 static void testResetAtEndOfDrain() {
@@ -342,6 +375,7 @@ int main(int argc, char** argv) {
   testClock();
   testBadFrames();
   testFullFifoWithBadFrames();
+  testFifoSizes();
   testResetAtEndOfDrain();
   testCalibration();
   testRing();

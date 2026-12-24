@@ -17,7 +17,15 @@ using namespace motion;
 
 namespace {
 
+// Only the simulator build (env:simulation) defines this. Its logs are marked
+// synthetic and carry another version, so they cannot pass for sensor data.
+#ifdef POD_SIMULATION
+constexpr char kFirmwareVersion[] = "0.1.0-sim";
+constexpr DataSource kSource = kTestFixture;
+#else
 constexpr char kFirmwareVersion[] = "0.1.0";
+constexpr DataSource kSource = kSensor;
+#endif
 constexpr uint8_t kPinImuCs = D1, kPinImuInt = D2, kPinSdCs = D3,
                   kPinButton = D6;  // D6 is also Serial1 TX: never start Serial1
 constexpr uint16_t kHz = 200, kAccelFsrG = 16, kGyroFsrDps = 2000;
@@ -160,7 +168,7 @@ void beginRecording(const CalibrationResult& calibration) {
   strncpy(info.firmwareVersion, kFirmwareVersion,
           sizeof info.firmwareVersion - 1);
   info.placement = POD_PLACEMENT;
-  info.source = kSensor;
+  info.source = kSource;
   info.nominalHz = kHz;
   info.accelFsrG = kAccelFsrG;
   info.gyroFsrDps = kGyroFsrDps;
