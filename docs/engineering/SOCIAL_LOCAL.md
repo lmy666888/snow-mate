@@ -35,6 +35,8 @@ pnpm moderation:admin 你的测试邮箱
 pnpm moderation:console
 ```
 
+次数限制和保存期限见 [REPORT_LIMITS.md](../architecture/REPORT_LIMITS.md)。更新代码后如果数据库结构有变化，运行 `pnpm backend:reset`，本机数据会清空。
+
 测试审核时用文字占位，例如 `[test:hate]`。不要使用任何有害图片。
 
 ## 测试

@@ -32,3 +32,6 @@
 | ADR-026 | An appeal needs an administrator other than the one who decided | Two administrators are the minimum for operation. |
 | ADR-027 | The review console is a separate page served on 127.0.0.1 only | Keeps administration out of the app. Rights come from the database, never from the page. |
 | ADR-028 | `react-native-view-shot` and `expo-sharing` for share pictures, `html2canvas-pro` on the web, `jpeg-js` in the service | All MIT or BSD-3. `jpeg-js` is plain JavaScript and runs in a worker with limits. |
+| ADR-029 | Deleted content under review moves to `private.evidence`; the public row is really deleted | No public query can leak it, and it works for account deletion. Pictures keep their one file and clean-up skips them. |
+| ADR-030 | Suspended emails are kept as HMAC with a key in Supabase Vault, compared in a trigger on `profiles` | Works without the service running. If the key is lost, no profile can be created and old records no longer match. It does not stop a new email. |
+| ADR-031 | Limits on immediate hiding are per account, with an exception for two or more accounts | See `REPORT_LIMITS.md` for the numbers and tradeoffs. |
