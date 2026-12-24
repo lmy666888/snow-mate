@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Image, Pressable, Share, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 import {
   ArrowUpRight,
   Camera,
@@ -25,6 +26,8 @@ import {
 } from "../../components/ui";
 import { colors as c } from "../../theme/tokens";
 import { images } from "../social/data";
+import { dayRideCard, demoDay } from "../coach/day/model";
+import { RideCardView } from "./parts";
 import { usePrototype } from "../../stores/prototype";
 export function PostCard({ detail = false }: { detail?: boolean }) {
   const [liked, setLiked] = useState(false);
@@ -192,6 +195,7 @@ export function PostDetailScreen() {
   );
 }
 export function CreatePostScreen() {
+  const { ride } = useLocalSearchParams<{ ride?: string }>();
   const [caption, setCaption] = useState("");
   const [resort, setResort] = useState("Stowe Mountain");
   const notify = usePrototype((s) => s.notify);
@@ -207,6 +211,7 @@ export function CreatePostScreen() {
         style={{ width: "100%", height: 215, borderRadius: 20 }}
         accessibilityLabel="Replaceable stock mountain photograph"
       />
+      {ride === "day" && <RideCardView ride={dayRideCard(demoDay)} />}
       <AppButton
         label="Photo picker preview"
         icon={Camera}
