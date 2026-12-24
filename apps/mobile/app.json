@@ -7,7 +7,37 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.snowmate.app"
+      "bundleIdentifier": "com.snowmate.app",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "location"
+        ],
+        "NSLocationWhenInUseUsageDescription": "Records your track while you ride, also with the screen locked, until you press Stop. It stays on this phone.",
+        "NSMotionUsageDescription": "Records air pressure and movement while you ride, to find runs, lifts and turns. It stays on this phone.",
+        "UIFileSharingEnabled": true
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "E174.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          }
+        ]
+      }
     },
     "android": {
       "package": "com.snowmate.app"
@@ -30,6 +60,9 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "locales": {
+      "zh-Hans": "./assets/locales/zh-Hans.json"
     }
   }
 }

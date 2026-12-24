@@ -37,8 +37,24 @@ function imageType(data) {
  if (start.startsWith('BM') && data.length >= 6 && data.readUInt32LE(2) === data.length) return 'other';
  return /^\s*(<\?xml[^>]*>\s*)?<svg[\s>/]/.test(data.subarray(0, 512).toString('utf8')) ? 'other' : null;
 }
+// Signing files, and what Xcode builds with them.
+const SIGNING = /\.(cer|p8|p12|mobileprovision|provisionprofile|ipa)$|\.(xcarchive|xcodeproj|xcworkspace)\//i;
+const PROFILE = /<key>Developer(Certificates)<\/key>/;
+const TEAM = /DEVELOPMENT_TEAM\s*=\s*"?[A-Z0-9]{10}\b|(appleTeamId|teamID|SNOWMATE_TEAM_ID|DEVELOPMENT_TEAM)["']?\s*[:=]\s*["']?[A-Z0-9]{10}\b|<key>(teamID|TeamIdentifier|com\.apple\.developer\.team-identifier)<\/key>/;
+/** A recorded chunk, wherever it is: also in a cut or joined file. */
+function isPhoneRecording(data) {
+ for (let at = data.indexOf('SNWR'); at >= 0; at = data.indexOf('SNWR', at + 1))
+  if (data[at + 4] === 1 && data[at + 5] >= 1 && data[at + 5] <= 7 && data[at + 6] === 0 && data[at + 7] === 0) return true;
+ return false;
+}
 export function privateDataProblem(path, data) {
  if (/^data\//i.test(path)) return 'private ride data directory';
+ // No exception for generated ones: tests make them while they run.
+ if (/\.snowride$/i.test(path) || isPhoneRecording(data)) return 'phone recording';
+ if (/\.(gpx|fit|tcx|kml|kmz)$/i.test(path) || /<(gpx|kml|TrainingCenterDatabase)[\s>]/.test(data.subarray(0, 1024).toString('latin1'))) return 'track';
+ if (/(^|\/)ride-\d{8}-\d{6}\./.test(path)) return 'phone recording';
+ if (SIGNING.test(path) || PROFILE.test(data.toString('latin1'))) return 'signing file';
+ if (!data.includes(0) && TEAM.test(data.toString('utf8'))) return 'Apple team';
  if (/\.smb$/i.test(path) || data.subarray(0, 4).toString('latin1') === 'SMB1') {
   // Byte 41 of a log is its source: 1 means generated on a PC.
   return SMB_FIXTURE.test(path) && data[41] === 1 ? null : 'sensor recording';

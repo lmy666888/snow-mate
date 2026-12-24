@@ -78,6 +78,9 @@ importers:
       '@snowmate/hud-frame':
         specifier: workspace:*
         version: link:../../packages/hud-frame
+      '@snowmate/ride-recording':
+        specifier: workspace:*
+        version: link:../../packages/ride-recording
       '@snowmate/ride-track':
         specifier: workspace:*
         version: link:../../packages/ride-track
@@ -219,6 +222,19 @@ importers:
 
   packages/ride-dataset:
     dependencies:
+      '@snowmate/sensor-protocol':
+        specifier: workspace:*
+        version: link:../sensor-protocol
+    devDependencies:
+      typescript:
+        specifier: ~5.9.2
+        version: 5.9.3
+
+  packages/ride-recording:
+    dependencies:
+      '@snowmate/ride-track':
+        specifier: workspace:*
+        version: link:../ride-track
       '@snowmate/sensor-protocol':
         specifier: workspace:*
         version: link:../sensor-protocol

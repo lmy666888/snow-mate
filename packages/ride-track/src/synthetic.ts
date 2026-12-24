@@ -162,6 +162,8 @@ export function generateDay(
   seed: number,
   errors: Partial<Errors> = {},
   origin = ORIGIN,
+  /** Sees every motion sample before it is reduced. */
+  onMotion?: (sample: PhoneMotion) => void,
 ): { input: RideInput; truth: Truth } {
   const e: Errors = {
       slowM: 2.5,
@@ -242,6 +244,7 @@ export function generateDay(
         angularVelocity: w,
       };
       reducer.add(sample);
+      onMotion?.(sample);
     }
     old = { v, heading };
     if (tick % HZ) return;

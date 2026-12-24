@@ -1,0 +1,6 @@
+/** The file a phone writes on the mountain, and how to read it back.
+ * Nothing here is sent anywhere. See README.md. */
+export { analyseRecording } from "./analyse";
+export { EXTENSION } from "./format";
+export type { Span, Stream } from "./health";
+export { recordingReader, type Recording, type RecordingEvent } from "./read";

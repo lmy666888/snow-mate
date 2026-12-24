@@ -11,6 +11,11 @@ const fixture = fs.readFileSync(path.join(root, 'tools/motion-log/tests/fixtures
 const real = Buffer.from(fixture); real[41] = 0;
 const video = Buffer.from('\0\0\0\x18ftypqt  ', 'latin1');
 
+// The first bytes of a phone recording: a start chunk.
+const phone = Buffer.concat([Buffer.from('SNWR'), Buffer.from([1, 1, 0, 0]), Buffer.alloc(12), Buffer.from('{}')]);
+// Put together here, so that this file does not look like a leak itself.
+const team = 'ABCDE' + '12345';
+
 function repo(t) {
  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snowmate-scan-'));
  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -35,6 +40,21 @@ const rejected = [
  ['docs/ride.json', '{"schema": "snowmate.ride"}', 'ride labels'],
  ['docs/training.jsonl', '{"schema":"snowmate.training"}', 'ride labels'],
  ['LOG00001.json', '{"origin": "real_unverified"}', 'measured session'],
+ ['ride-20270105-093000.snowride', phone, 'phone recording'],
+ ['docs/renamed-recording.bin', phone, 'phone recording'],
+ ['docs/cut-recording.bin', Buffer.concat([Buffer.alloc(100, 7), phone]), 'phone recording'],
+ ['packages/ride-recording/tests/generated.SnowRide', phone, 'phone recording'],
+ ['notes/ride-20270105-093000.day.json', '{}', 'phone recording'],
+ ['docs/day.gpx', '<gpx></gpx>', 'track'],
+ ['docs/track.xml', '<?xml version="1.0"?>\n<gpx version="1.1">', 'track'],
+ ['certs/dev.cer', 'x', 'signing file'],
+ ['certs/key.p8', 'x', 'signing file'],
+ ['out/Snowmate.ipa', 'x', 'signing file'],
+ ['notes/profile.txt', '<plist><key>Developer' + 'Certificates</key></plist>', 'signing file'],
+ ['ios/Snowmate.xcodeproj/project.pbxproj', 'x', 'signing file'],
+ ['notes/project.txt', `DEVELOPMENT_TEAM = ${team};`, 'Apple team'],
+ ['app.json', `{"appleTeamId": "${team}"}`, 'Apple team'],
+ ['notes/env.sh', `export SNOWMATE_TEAM_ID=${team}`, 'Apple team'],
 ];
 test('ride data is rejected by place, name and content', (t) => {
  const { write, scan } = repo(t);
@@ -111,4 +131,10 @@ test('git ignores the private folder and recordings, not the fixtures', () => {
  const ignored = (file) => spawnSync('git', ['check-ignore', '-q', '--no-index', file], { cwd: root }).status === 0;
  for (const file of ['data/a.json', 'LOG00001.SMB', 'docs/ride.MOV', 'ride.mp4']) assert.ok(ignored(file), file);
  for (const file of ['tools/motion-log/tests/fixtures/new.smb', 'apps/mobile/src/data/a.ts']) assert.ok(!ignored(file), file);
+});
+test('git ignores what the phone and Xcode make', () => {
+ const ignored = (file) => spawnSync('git', ['check-ignore', '-q', '--no-index', file], { cwd: root }).status === 0;
+ for (const file of ['ride-20270105-093000.snowride', 'docs/a.SNOWRIDE', 'ride-20270105-093000.day.json', 'docs/day.gpx', 'apps/mobile/ios/Snowmate.xcodeproj/project.pbxproj', 'x/dev.cer', 'x/key.p8', 'x.ipa', 'x.mobileprovision', '.local/phone.json'])
+  assert.ok(ignored(file), file);
+ assert.ok(!ignored('apps/mobile/modules/ride-recorder/ios/RideRecorder.swift'), 'the recorder itself is committed');
 });

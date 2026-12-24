@@ -36,6 +36,18 @@ export function CoachScreen() {
         title="Find your flow."
         subtitle="Understand the motion. Enjoy the ride."
       />
+      <AppCard>
+        <AppText variant="title">Record a real day</AppText>
+        <AppText style={{ color: c.muted }}>
+          Put the iPhone in your pocket and ride. GPS, air pressure and movement
+          are saved on this phone only.
+        </AppText>
+        <AppButton
+          label="Open the recorder"
+          icon={Radio}
+          onPress={() => go("/coach/record")}
+        />
+      </AppCard>
       <DayOverview />
       <AppCard style={{ backgroundColor: c.raised, gap: 20 }}>
         <Row style={{ justifyContent: "space-between" }}>
