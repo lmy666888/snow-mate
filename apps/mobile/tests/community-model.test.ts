@@ -78,7 +78,7 @@ test("no notice about own content mentions a report", () => {
         noticeText(notice({ type, decision }), text),
         /report/i,
       );
-  for (const decision of ["action", "gone", "no_action"])
+  for (const decision of ["action", "no_action"])
     assert.match(
       noticeText(notice({ type: "report_result", decision }), text),
       /Thank you for your report/,

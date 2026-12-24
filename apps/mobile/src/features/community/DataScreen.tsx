@@ -64,7 +64,8 @@ function DataPage() {
         <AppText style={{ color: c.muted }}>
           One file with everything the server holds about you. It includes
           private facts such as your birth date and dating choices, so keep it
-          safe. Links to your pictures work for one day.
+          safe. Links to your pictures work for one day. Content that you
+          deleted and that is kept for a review is not included.
         </AppText>
         <AppButton
           label="Download my data"
@@ -84,8 +85,18 @@ function DataPage() {
           files and your sign-in follow within minutes. This cannot be undone.
         </AppText>
         <AppText style={{ color: c.muted }}>
-          What stays: decisions in the review log under a random number, and the
-          text of reports you sent, without your name.
+          What stays: decisions and the review log under a random number, and
+          the text of reports you sent, without your name.
+        </AppText>
+        <AppText style={{ color: c.muted }}>
+          If something of yours is still under review or appeal, only that
+          content and its pictures are kept until a person has decided, and for
+          a limited time after. Confirmed child safety cases are kept until they
+          are handled by a person. Nobody but reviewers can see it.
+        </AppText>
+        <AppText style={{ color: c.muted }}>
+          If your account is suspended, a scrambled code made from your email is
+          kept for a limited time, so that the same email cannot start again.
         </AppText>
         <Field
           label="Type DELETE to confirm"

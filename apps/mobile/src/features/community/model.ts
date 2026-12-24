@@ -150,11 +150,9 @@ export function noticeText(n: Notice, t: Translate): string {
   if (n.type === "report_result")
     return n.decision === "action"
       ? t("Thank you for your report. We took action.")
-      : n.decision === "gone"
-        ? t("Thank you for your report. The content is already gone.")
-        : t(
-            "Thank you for your report. We did not find a break of the guidelines.",
-          );
+      : t(
+          "Thank you for your report. We did not find a break of the guidelines.",
+        );
   if (n.type === "appeal_result")
     return n.decision === "keep"
       ? t("Your appeal was accepted. The decision was reversed.")

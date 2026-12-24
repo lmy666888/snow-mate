@@ -83,6 +83,9 @@ export async function saveAccount(
     );
   await savePreferences(userId, preferences);
 }
+/** For a sign-in that may not create a profile. The answer is the same in every case. */
+export const requestProfileReview = (explanation: string) =>
+  must(requireBackend().rpc("request_profile_review", { explanation }));
 export const savePreferences = (userId: string, patch: Partial<Preferences>) =>
   must(
     requireBackend()

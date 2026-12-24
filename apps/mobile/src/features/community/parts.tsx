@@ -458,6 +458,10 @@ export function ContentMenu({
           Deleting removes it and its pictures for everyone. This cannot be
           undone.
         </AppText>
+        <AppText style={{ color: c.muted }}>
+          If it is under review, reviewers can still see it until they have
+          decided. Nobody else can.
+        </AppText>
         <AppButton
           label={sure ? "Yes, delete it" : "Delete"}
           variant={sure ? "primary" : "secondary"}
