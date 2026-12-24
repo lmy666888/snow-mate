@@ -69,7 +69,7 @@ pnpm test:db
 
 照片通过系统选图，仅保存在本机（Web IndexedDB、原生文档子目录），最多六张，支持校验/主图/排序/删除。可能保留源元数据；未做生产级图片安全和云存储。不要用本地演示存储保存密码或认证 token。
 
-Coach 顶部的“你的一天”由 `packages/ride-track` 分析合成的传感器数据得出，全程标注 SIMULATED，分数是演示规则。App 还不读取真实 GPS。
+Coach 顶部的“你的一天”由 `packages/ride-track` 分析合成的传感器数据得出，全程标注 SIMULATED，分数是演示规则。App 还不读取真实 GPS。点击一趟可以飞入 3D 回放，雪山是虚构的；第一人称会叠加模拟 HUD，仅用于回放。数据来源评估见 [MAP_SOURCES.md](docs/architecture/MAP_SOURCES.md)。
 
 Trips、Prices、Coach 其余部分、Community 仍是原有样例和局部临时交互，不能视作本轮已完成功能。票价虚构且未验证，运动图表手工合成，未推断真实技术或 AI 准确率。
 
