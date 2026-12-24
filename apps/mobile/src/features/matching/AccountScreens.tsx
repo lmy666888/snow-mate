@@ -157,6 +157,11 @@ export function AccountSignInScreen() {
           />
           <InfoRow label="Dating" onPress={() => go("/account/dating")} />
           <InfoRow label="Your safety" onPress={() => go("/account/safety")} />
+          <InfoRow label="Notices" onPress={() => go("/community/notices")} />
+          <InfoRow
+            label="Download or delete my data"
+            onPress={() => go("/account/data")}
+          />
           <AppButton
             label="Sign out"
             variant="secondary"
