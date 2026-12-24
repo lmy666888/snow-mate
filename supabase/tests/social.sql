@@ -13,7 +13,7 @@ create function test.fails(statement text, expected text, label text) returns vo
 end$$;
 create function test.login(who uuid) returns void language sql as $$select set_config('request.jwt.claim.sub',who::text,false),set_config('request.jwt.claims',json_build_object('sub',who,'role','authenticated')::text,false)$$;
 grant execute on all functions in schema test to authenticated, anon;
-insert into auth.users(id) values (:'a'),(:'b'),(:'c'),(:'d');
+insert into auth.users(id,email) select v.id::uuid, v.id||'@policy.test' from (values (:'a'),(:'b'),(:'c'),(:'d')) v(id);
 
 -- profiles: only a signed-in owner writes, and only the writable columns.
 set role authenticated;

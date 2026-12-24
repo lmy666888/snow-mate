@@ -77,8 +77,33 @@ create table private.categories (code text primary key, priority smallint not nu
 insert into private.categories values
  ('child_safety',0,1),('self_harm',0,1),('nonconsensual',0,24),('violence',1,12),('sexual',1,24),('hate',1,24),('harassment',1,24),
  ('dangerous_riding',2,24),('scam',2,24),('unchecked_image',2,24),('check_failed',2,24),('contact_info',3,48),('other',3,72);
+-- Every number that somebody may want to change. The periods are placeholders: a lawyer has to confirm them.
+create table private.settings (name text primary key, value integer not null check (value > 0), note text not null);
+insert into private.settings values
+ ('evidence_days', 180, 'NEEDS LEGAL REVIEW. Days that deleted content of a closed case is kept. Child safety is never cleared automatically.'),
+ ('banned_email_days', 365, 'NEEDS LEGAL REVIEW. Days that the keyed hash of a suspended email is kept after the account is deleted.'),
+ ('urgent_hides_per_day', 3, 'Posts or comments that the reports of one account can hide at once within 24 hours.'),
+ ('dismissed_reports', 3, 'After this many reports with the result "no action", an account no longer hides anything by itself.'),
+ ('reporters_to_hide', 2, 'Different accounts that report the same content before it is hidden regardless of the two limits above.'),
+ ('burst_reports', 10, 'Reports within burst_minutes, by one account or about one subject, that show a hint to reviewers.'),
+ ('burst_minutes', 60, 'See burst_reports.');
+create function private.setting(wanted text) returns integer language plpgsql stable security definer set search_path = '' as $$
+declare result integer;
+begin
+ select value into result from private.settings where name = wanted;
+ if result is null then raise exception 'Setting % is missing', wanted; end if;
+ return result;
+end$$;
 create table private.admins (user_id uuid primary key references auth.users on delete cascade, granted_at timestamptz not null default now());
-create table private.suspensions (user_id uuid primary key references public.profiles on delete cascade, case_id uuid, created_at timestamptz not null default now());
+-- No reference to profiles: a suspension outlives the account. One row for each decision, so that lifting one leaves another in place.
+create table private.suspensions (user_id uuid not null, case_id uuid not null, created_at timestamptz not null default now(), primary key (user_id, case_id));
+-- A keyed hash of the normalized email, never the email. The key is in the vault, not in a table.
+create table private.banned_emails (
+ email_hash text not null, user_id uuid not null, case_id uuid not null, saved_at timestamptz not null default now(),
+ primary key (email_hash, user_id, case_id), foreign key (user_id, case_id) references private.suspensions on delete cascade
+);
+-- Accounts deleted while a case was open. Removed with the last decision. successors: later accounts with the same email.
+create table private.departed (user_id uuid primary key, email_hash text not null, successors uuid[] not null default '{}');
 create table private.checks (
  id uuid primary key default gen_random_uuid(), kind text not null check (kind in ('post','comment')), subject_id uuid not null,
  state text not null default 'queued' check (state in ('queued','running','done','failed')), attempts smallint not null default 0,
@@ -87,12 +112,15 @@ create table private.checks (
 create unique index checks_open on private.checks(kind, subject_id) where state in ('queued','running');
 create table private.cases (
  id uuid primary key default gen_random_uuid(), kind text not null check (kind in ('post','comment','rider','message')), subject_id uuid not null,
- author_id uuid references public.profiles on delete set null, category text not null references private.categories,
+ author_id uuid, category text not null references private.categories,
  priority smallint not null, due_at timestamptz not null, source text not null check (source in ('check','report','appeal')),
  state text not null default 'open' check (state in ('open','closed')), assigned_to uuid, opened_at timestamptz not null default now(),
- decision text check (decision in ('keep','limit','remove','suspend','gone')), decided_by uuid, decided_at timestamptz,
- note text not null default '' check (char_length(note) <= 1000), appeal_of uuid references private.cases on delete set null
+ decision text check (decision in ('keep','limit','remove','suspend')), decided_by uuid, decided_at timestamptz,
+ note text not null default '' check (char_length(note) <= 1000), appeal_of uuid references private.cases on delete set null,
+ explanation text not null default '' check (char_length(explanation) <= 1000)
 );
+comment on column private.cases.author_id is 'A random id without a reference, so that a decision still counts after the author deletes the content or the account.';
+create index cases_author on private.cases(author_id);
 create unique index cases_open on private.cases(kind, subject_id) where state = 'open';
 create index cases_queue on private.cases(priority, due_at) where state = 'open';
 create table private.review_access (
@@ -100,6 +128,14 @@ create table private.review_access (
 );
 -- Files that the server must delete. SQL alone cannot remove stored bytes.
 create table private.file_cleanup (bucket text not null, path text not null, created_at timestamptz not null default now(), primary key (bucket, path));
+-- What a reviewer still needs after the author deleted or changed it. Only the paths of pictures, never a second copy.
+create table private.evidence (
+ id uuid primary key default gen_random_uuid(), kind text not null, subject_id uuid not null, author_id uuid not null,
+ content jsonb not null, held_at timestamptz not null default now()
+);
+create unique index evidence_once on private.evidence(kind, subject_id, md5(content::text));
+create table private.evidence_files (evidence_id uuid not null references private.evidence on delete cascade, bucket text not null, path text not null, primary key (evidence_id, path));
+create index evidence_path on private.evidence_files(path);
 create table private.account_deletions (user_id uuid primary key, requested_at timestamptz not null default now());
 
 create table public.appeals (
@@ -120,7 +156,10 @@ alter table public.reports alter column reporter_id drop not null, drop constrai
  add constraint reports_reporter_id_fkey foreign key (reporter_id) references public.profiles on delete set null,
  add column kind text not null default 'rider' check (kind in ('post','comment','rider','message')), add column subject_id uuid,
  add column category text not null default 'other' check (category in ('child_safety','self_harm','nonconsensual','violence','sexual','hate','harassment','dangerous_riding','scam','contact_info','other')),
- add column state text not null default 'open' check (state in ('open','closed'));
+ add column state text not null default 'open' check (state in ('open','closed')),
+ add column hid boolean not null default false, add column outcome text check (outcome in ('action','no_action'));
+comment on column public.reports.hid is 'This report alone hid the content. Not readable by the reporter, like outcome.';
+create index reports_reporter on public.reports(reporter_id, created_at);
 create index reports_subject on public.reports(kind, subject_id) where state = 'open';
 
 -- ---------- append-only log ----------
@@ -152,7 +191,41 @@ create function private.audit_break() returns bigint language sql stable securit
   and l.id = row_number() over (order by l.id) as fine from private.audit_log l) x where not fine;
 $$;
 
+-- ---------- suspended emails ----------
+do $$begin
+ if not exists(select 1 from vault.decrypted_secrets where name = 'snowmate_identity_key') then
+  perform vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'snowmate_identity_key', 'Key for private.email_hash. Without it, no profile can be created.');
+ end if;
+end$$;
+-- One spelling for one mailbox: case, "+tag", and for Gmail also dots.
+create function private.normal_email(address text) returns text language sql immutable set search_path = '' as $$
+ select case when host in ('gmail.com','googlemail.com') then replace(name, '.', '') || '@gmail.com' else name || '@' || host end
+ from (select coalesce(nullif(split_part(split_part(x, '@', 1), '+', 1), ''), split_part(x, '@', 1)) as name, split_part(x, '@', 2) as host from (select lower(btrim(address)) x) a) b
+ where name <> '' and host <> '';
+$$;
+create function private.email_hash(address text) returns text language plpgsql stable security definer set search_path = '' as $$
+declare secret text;
+begin
+ select decrypted_secret into secret from vault.decrypted_secrets where name = 'snowmate_identity_key';
+ if secret is null then raise exception 'identity key missing'; end if;
+ return encode(extensions.hmac(private.normal_email(address), secret, 'sha256'), 'hex');
+end$$;
+create function private.remember_email(rider uuid) returns void language sql security definer set search_path = '' as $$
+ insert into private.banned_emails(email_hash, user_id, case_id)
+ select x.email_hash, s.user_id, s.case_id from private.suspensions s,
+  (select private.email_hash(email) as email_hash from auth.users where id = rider union select email_hash from private.departed where user_id = rider) x
+ where s.user_id = rider and x.email_hash is not null
+ on conflict (email_hash, user_id, case_id) do update set saved_at = now();
+$$;
+
 -- ---------- helpers ----------
+create function private.is_held(file text) returns boolean language sql stable security definer set search_path = '' as $$
+ select exists(select 1 from private.evidence_files where path = file);
+$$;
+-- A held file is closed to riders, except a reported profile photo that is still in use.
+create function private.is_file_open(file text) returns boolean language sql stable security definer set search_path = '' as $$
+ select not private.is_held(file) or exists(select 1 from public.profiles where photo_path = file);
+$$;
 create function private.is_member(rider uuid) returns boolean language sql stable security definer set search_path = '' as $$
  select coalesce(private.age_of(rider) >= 18, false) and not exists(select 1 from private.suspensions where user_id = rider);
 $$;
@@ -166,10 +239,12 @@ $$;
 create function private.can_view_media(path text) returns boolean language sql stable security definer set search_path = '' as $$
  select exists(select 1 from public.post_media m where m.clean_path = path and private.can_view_post(m.post_id));
 $$;
-create function private.can_review_media(path text) returns boolean language sql stable security definer set search_path = '' as $$
+create function private.can_review_media(file text) returns boolean language sql stable security definer set search_path = '' as $$
  select private.is_admin() and exists(select 1 from private.review_access a join private.cases c on c.id = a.case_id
-  join public.post_media m on c.kind = 'post' and m.post_id = c.subject_id
-  where a.admin_id = auth.uid() and a.until > now() and c.state = 'open' and path in (m.clean_path, m.upload_path));
+  where a.admin_id = auth.uid() and a.until > now() and c.state = 'open' and (
+   (c.kind = 'post' and exists(select 1 from public.post_media m where m.post_id = c.subject_id and file in (m.clean_path, m.upload_path)))
+   or (c.kind = 'rider' and exists(select 1 from public.profiles p where p.id = c.subject_id and p.photo_path = file))
+   or exists(select 1 from private.evidence e join private.evidence_files f on f.evidence_id = e.id where e.kind = c.kind and e.subject_id = c.subject_id and f.path = file)));
 $$;
 create function private.can_upload(path text) returns boolean language sql stable security definer set search_path = '' as $$
  select exists(select 1 from public.posts p where p.author_id = auth.uid() and p.state = 'draft'
@@ -191,6 +266,31 @@ language sql stable security definer set search_path = '' as $$
    where c.id = conversation and (m.first_speaker_id is null or m.first_speaker_id = auth.uid())));
 $$;
 
+-- ---------- evidence ----------
+create function private.content_of(subject_kind text, subject uuid) returns jsonb language sql stable security definer set search_path = '' as $$
+ select case subject_kind
+  when 'post' then (select jsonb_build_object('body', body, 'state', state, 'tags', tags, 'ride_card', ride_card, 'media', coalesce((select jsonb_agg(jsonb_build_object('bucket', case when clean_path is null then 'post-uploads' else 'post-media' end, 'path', coalesce(clean_path, upload_path), 'clean', clean_path is not null, 'alt', alt) order by position) from public.post_media where post_id = p.id), '[]')) from public.posts p where id = subject)
+  when 'comment' then (select jsonb_build_object('body', body, 'state', state) from public.comments where id = subject)
+  when 'message' then (select jsonb_build_object('body', body) from public.messages where id = subject)
+  else (select jsonb_build_object('body', display_name || E'\n' || bio, 'media', case when photo_path is null then '[]'::jsonb else jsonb_build_array(jsonb_build_object('bucket', 'rider-photos', 'path', photo_path, 'clean', true, 'alt', '')) end) from public.profiles where id = subject) end;
+$$;
+create function private.keep_evidence(subject_kind text, subject uuid, author uuid) returns void language plpgsql security definer set search_path = '' as $$
+declare found_content jsonb := private.content_of(subject_kind, subject); result uuid;
+begin
+ if found_content is null then return; end if;
+ insert into private.evidence(kind, subject_id, author_id, content) values (subject_kind, subject, author, found_content)
+ on conflict (kind, subject_id, md5(content::text)) do nothing returning id into result;
+ if result is null then return; end if;
+ insert into private.evidence_files(evidence_id, bucket, path)
+ select result, m->>'bucket', m->>'path' from jsonb_array_elements(coalesce(found_content->'media', '[]')) m on conflict do nothing;
+ perform private.log('system', 'evidence_kept', subject_kind, subject, null);
+end$$;
+-- A person confirmed or still has to handle it, and no appeal reversed that.
+create function private.is_child_safety(subject_kind text, subject uuid) returns boolean language sql stable security definer set search_path = '' as $$
+ select exists(select 1 from private.cases c where c.kind = subject_kind and c.subject_id = subject and c.category = 'child_safety'
+  and not exists(select 1 from private.cases a where a.appeal_of = c.id and a.decision = 'keep'));
+$$;
+
 -- ---------- cases ----------
 create function private.open_case(subject_kind text, subject uuid, author uuid, reason text, origin text, appealed uuid default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
@@ -199,6 +299,8 @@ begin
  select * into rule from private.categories where code = reason;
  if rule.code is null then select * into rule from private.categories where code = 'other'; end if;
  perform pg_advisory_xact_lock(hashtextextended(subject_kind || subject::text, 1));
+ -- A profile can be edited at any time, so the reported version is kept now.
+ if subject_kind = 'rider' then perform private.keep_evidence('rider', subject, author); end if;
  select * into found_case from private.cases where kind = subject_kind and subject_id = subject and state = 'open' for update;
  if found_case.id is not null then
   -- More reports can only make a case more urgent.
@@ -222,9 +324,9 @@ begin
 end$$;
 create function private.close_reports(subject_kind text, subject uuid, outcome text) returns void language plpgsql security definer set search_path = '' as $$
 begin
- with closed as (update public.reports set state = 'closed' where kind = subject_kind and subject_id = subject and state = 'open' returning reporter_id, category)
+ with closed as (update public.reports set state = 'closed', outcome = case when close_reports.outcome = 'keep' then 'no_action' else 'action' end where kind = subject_kind and subject_id = subject and state = 'open' returning reporter_id, category, reports.outcome)
  insert into public.notices(user_id, type, kind, category, decision)
- select distinct on (reporter_id) reporter_id, 'report_result', subject_kind, category, case when outcome = 'keep' then 'no_action' when outcome = 'gone' then 'gone' else 'action' end
+ select distinct on (reporter_id) reporter_id, 'report_result', subject_kind, category, closed.outcome
  from closed where reporter_id is not null;
 end$$;
 
@@ -253,8 +355,8 @@ end$$;
 create function private.hold(subject_kind text, subject uuid, reason text) returns void language plpgsql security definer set search_path = '' as $$
 declare author uuid; result uuid;
 begin
- if subject_kind = 'post' then select author_id into author from public.posts where id = subject and state in ('checking','published','limited');
- else select author_id into author from public.comments where id = subject and state in ('checking','published','limited'); end if;
+ if subject_kind = 'post' then select author_id into author from public.posts where id = subject and state in ('checking','published','limited') for update;
+ else select author_id into author from public.comments where id = subject and state in ('checking','published','limited') for update; end if;
  if author is null then return; end if;
  perform private.set_state(subject_kind, subject, 'review', false);
  perform private.open_case(subject_kind, subject, author, reason, 'check');
@@ -344,59 +446,89 @@ begin
 end$$;
 create trigger report_prepared before insert on public.reports for each row execute function private.prepare_report();
 create function private.report_opens_case() returns trigger language plpgsql security definer set search_path = '' as $$
-declare reviewed boolean;
+declare alone boolean; together boolean;
 begin
+ -- Always queued, whatever happens below.
  perform private.open_case(new.kind, new.subject_id, new.target_id, new.category, 'report');
- -- Hidden first and reviewed after, for the two categories where waiting does the most harm. Not twice: a person already looked.
- reviewed := exists(select 1 from private.cases where kind = new.kind and subject_id = new.subject_id and decision in ('keep','limit') and decided_by is not null);
- if new.category in ('child_safety','nonconsensual') and new.kind in ('post','comment') and not reviewed then
+ if new.category not in ('child_safety','nonconsensual') or new.kind not in ('post','comment') then return null; end if;
+ -- Not twice: a person already looked.
+ if exists(select 1 from private.cases where kind = new.kind and subject_id = new.subject_id and decision in ('keep','limit') and decided_by is not null) then return null; end if;
+ -- Hidden first and reviewed after, for the two categories where waiting does the most harm. Reports by one account wait for each other here.
+ perform pg_advisory_xact_lock(hashtextextended(new.reporter_id::text, 2));
+ together := (select count(distinct reporter_id) from public.reports where kind = new.kind and subject_id = new.subject_id and state = 'open' and category in ('child_safety','nonconsensual')) >= private.setting('reporters_to_hide');
+ alone := (select count(*) from public.reports where reporter_id = new.reporter_id and hid and created_at > now() - interval '24 hours') < private.setting('urgent_hides_per_day')
+  and (select count(*) from public.reports where reporter_id = new.reporter_id and outcome = 'no_action') < private.setting('dismissed_reports');
+ if together or alone then
   perform private.set_state(new.kind, new.subject_id, 'review', false);
+  if not together then update public.reports set hid = true where id = new.id; end if;
  end if;
  return null;
 end$$;
 create trigger report_opened after insert on public.reports for each row execute function private.report_opens_case();
+-- Says that something is unusual, never who reported.
+create function private.is_burst(subject_kind text, subject uuid) returns boolean language sql stable security definer set search_path = '' as $$
+ select exists(select 1 from public.reports r where r.kind = subject_kind and r.subject_id = subject and r.state = 'open' and (
+  (select count(*) from public.reports o where o.reporter_id = r.reporter_id and o.created_at between r.created_at - make_interval(mins => private.setting('burst_minutes')) and r.created_at + make_interval(mins => private.setting('burst_minutes'))) >= private.setting('burst_reports')
+  or (select count(*) from public.reports o where o.kind = r.kind and o.subject_id = r.subject_id and o.created_at between r.created_at - make_interval(mins => private.setting('burst_minutes')) and r.created_at) >= private.setting('burst_reports')));
+$$;
 create function public.file_report(subject_kind text, subject uuid, reason_category text, note text default '') returns void
 language plpgsql security definer set search_path = '' as $$
 declare author uuid; me uuid := auth.uid();
 begin
  if me is null then raise exception 'Authentication required'; end if;
- if subject_kind = 'post' then select author_id into author from public.posts where id = subject and state in ('published','limited') and private.can_view_post(id);
- elsif subject_kind = 'comment' then select author_id into author from public.comments k where id = subject and state in ('published','limited') and private.can_view_post(post_id) and not public.is_blocked(author_id);
- elsif subject_kind = 'message' then select sender_id into author from public.messages where id = subject and public.can_access_conversation(conversation_id);
+ if subject_kind = 'post' then select author_id into author from public.posts where id = subject and state in ('published','limited') and private.can_view_post(id) for share;
+ elsif subject_kind = 'comment' then select author_id into author from public.comments k where id = subject and state in ('published','limited') and private.can_view_post(post_id) and not public.is_blocked(author_id) for share;
+ elsif subject_kind = 'message' then select sender_id into author from public.messages where id = subject and public.can_access_conversation(conversation_id) for share;
  end if;
  if author is null or author = me then raise exception 'Report unavailable'; end if;
  insert into public.reports(reporter_id, target_id, reason, kind, subject_id, category)
  values (me, author, coalesce(nullif(btrim(note), ''), reason_category), subject_kind, subject, reason_category);
 end$$;
-create function public.appeal_decision(target_case uuid, explanation text) returns void language plpgsql security definer set search_path = '' as $$
-declare c private.cases;
+create function private.open_appeal(c private.cases, words text) returns void language plpgsql security definer set search_path = '' as $$
 begin
- select * into c from private.cases where id = target_case and author_id = auth.uid() and state = 'closed' and decision in ('limit','remove','suspend') and source <> 'appeal' for update;
- if c.id is null or c.decided_at < now() - interval '180 days' or exists(select 1 from public.appeals where case_id = c.id)
-  or (c.kind = 'message') then raise exception 'Appeal unavailable'; end if;
- insert into public.appeals(user_id, case_id, body) values (auth.uid(), c.id, explanation);
  perform private.open_case(c.kind, c.subject_id, c.author_id, c.category, 'appeal', c.id);
  -- An open report on the same subject keeps its case; it now carries the appeal as well.
- update private.cases set appeal_of = c.id, source = 'appeal' where kind = c.kind and subject_id = c.subject_id and state = 'open';
+ update private.cases set appeal_of = c.id, source = 'appeal', explanation = words where kind = c.kind and subject_id = c.subject_id and state = 'open';
+end$$;
+create function public.appeal_decision(target_case uuid, explanation text) returns void language plpgsql security definer set search_path = '' as $$
+declare c private.cases; me uuid := auth.uid();
+begin
+ select * into c from private.cases where id = target_case and state = 'closed' and decision in ('limit','remove','suspend') and source <> 'appeal'
+  and (author_id = me or exists(select 1 from private.suspensions s where s.user_id = me and s.case_id = cases.id)) for update;
+ if c.id is null or c.decided_at < now() - interval '180 days' or exists(select 1 from private.cases where appeal_of = c.id)
+  or (c.kind = 'message') then raise exception 'Appeal unavailable'; end if;
+ insert into public.appeals(user_id, case_id, body) values (me, c.id, explanation);
+ perform private.open_appeal(c, explanation);
+end$$;
+-- For someone who is signed in but may not create a profile. Answers the same in every case.
+create function public.request_profile_review(explanation text) returns void language plpgsql security definer set search_path = '' as $$
+declare c private.cases; me uuid := auth.uid();
+begin
+ if me is null then raise exception 'Authentication required'; end if;
+ if exists(select 1 from public.profiles where id = me) or coalesce(char_length(btrim(explanation)), 0) not between 1 and 1000 then raise exception 'Review unavailable'; end if;
+ for c in select * from private.cases x where x.state = 'closed' and x.source <> 'appeal'
+  and x.id in (select b.case_id from private.banned_emails b where b.email_hash = (select private.email_hash(email) from auth.users where id = me)) for update loop
+  if not exists(select 1 from private.cases where appeal_of = c.id) then perform private.open_appeal(c, explanation); end if;
+ end loop;
 end$$;
 
 -- ---------- administration ----------
 create function public.am_admin() returns boolean language sql stable security definer set search_path = '' as $$select private.is_admin()$$;
 create function private.require_admin() returns void language plpgsql stable security definer set search_path = '' as $$
 begin if not private.is_admin() then raise exception 'not_allowed' using errcode = 'insufficient_privilege'; end if; end$$;
-create function public.admin_queue() returns table(id uuid, kind text, category text, priority smallint, source text, opened_at timestamptz, due_at timestamptz, overdue boolean, reports bigint, mine boolean, taken boolean)
+create function public.admin_queue() returns table(id uuid, kind text, category text, priority smallint, source text, opened_at timestamptz, due_at timestamptz, overdue boolean, reports bigint, mine boolean, taken boolean, burst boolean)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
 begin
  perform private.require_admin(); perform private.expire_checks();
  perform private.log('admin', 'queue_viewed', null, null, null);
  return query select c.id, c.kind, c.category, c.priority, c.source, c.opened_at, c.due_at, c.due_at < now(),
-  (select count(*) from public.reports r where r.kind = c.kind and r.subject_id = c.subject_id and r.state = 'open'), coalesce(c.assigned_to = auth.uid(), false), c.assigned_to is not null
+  (select count(*) from public.reports r where r.kind = c.kind and r.subject_id = c.subject_id and r.state = 'open'), coalesce(c.assigned_to = auth.uid(), false), c.assigned_to is not null, private.is_burst(c.kind, c.subject_id)
  from private.cases c where c.state = 'open' order by c.priority, c.due_at, c.id limit 200;
 end$$;
 -- Shows what is needed to decide. The reporter is never named.
 create function public.admin_open_case(target uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare c private.cases; content jsonb;
+declare c private.cases; shown jsonb; gone boolean;
 begin
  perform private.require_admin();
  select * into c from private.cases where id = target and state = 'open' for update;
@@ -404,19 +536,18 @@ begin
  update private.cases set assigned_to = auth.uid() where id = c.id;
  insert into private.review_access values (c.id, auth.uid(), now() + interval '1 hour') on conflict (case_id, admin_id) do update set until = excluded.until;
  perform private.log('admin', 'case_viewed', c.kind, c.subject_id, c.id);
- content := case c.kind
-  when 'post' then (select jsonb_build_object('body', body, 'state', state, 'tags', tags, 'ride_card', ride_card, 'media', coalesce((select jsonb_agg(jsonb_build_object('bucket', case when clean_path is null then 'post-uploads' else 'post-media' end, 'path', coalesce(clean_path, upload_path), 'clean', clean_path is not null, 'alt', alt) order by position) from public.post_media where post_id = p.id), '[]')) from public.posts p where id = c.subject_id)
-  when 'comment' then (select jsonb_build_object('body', body, 'state', state) from public.comments where id = c.subject_id)
-  when 'message' then (select jsonb_build_object('body', body) from public.messages where id = c.subject_id)
-  else (select jsonb_build_object('body', display_name || E'\n' || bio, 'suspended', exists(select 1 from private.suspensions where user_id = c.subject_id)) from public.profiles where id = c.subject_id) end;
- return jsonb_build_object('id', c.id, 'kind', c.kind, 'category', c.category, 'priority', c.priority, 'source', c.source, 'due_at', c.due_at, 'content', content,
-  'appeal', (select body from public.appeals where case_id = c.appeal_of),
+ shown := private.content_of(c.kind, c.subject_id);
+ gone := shown is null;
+ if gone then select e.content into shown from private.evidence e where kind = c.kind and subject_id = c.subject_id order by held_at desc limit 1; end if;
+ return jsonb_build_object('id', c.id, 'kind', c.kind, 'category', c.category, 'priority', c.priority, 'source', c.source, 'due_at', c.due_at, 'content', shown, 'deleted', gone and shown is not null,
+  'earlier', coalesce((select jsonb_agg(e.content order by e.held_at) from private.evidence e where e.kind = c.kind and e.subject_id = c.subject_id and e.content is distinct from shown), '[]'),
+  'burst', private.is_burst(c.kind, c.subject_id), 'appeal', nullif(c.explanation, ''),
   'reports', coalesce((select jsonb_agg(jsonb_build_object('category', category, 'reason', reason)) from public.reports where kind = c.kind and subject_id = c.subject_id and state = 'open'), '[]'),
-  'history', coalesce((select jsonb_agg(jsonb_build_object('decision', decision, 'category', category, 'at', decided_at) order by decided_at) from private.cases where author_id = c.author_id and state = 'closed' and decision not in ('keep','gone')), '[]'));
+  'history', coalesce((select jsonb_agg(jsonb_build_object('decision', decision, 'category', category, 'at', decided_at) order by decided_at) from private.cases where author_id = c.author_id and state = 'closed' and decision <> 'keep'), '[]'));
 end$$;
 create function public.admin_decide(target uuid, outcome text, reason text, internal_note text default '') returns void
 language plpgsql security definer set search_path = '' as $$
-declare c private.cases; me uuid := auth.uid(); appealed private.cases;
+declare c private.cases; me uuid := auth.uid(); appealed private.cases; rider uuid; people uuid[];
 begin
  perform private.require_admin();
  select * into c from private.cases where id = target and state = 'open' for update;
@@ -428,20 +559,27 @@ begin
  -- Nobody decides about themselves, a report they made, or an appeal against their own decision.
  if c.author_id = me or appealed.decided_by = me or exists(select 1 from public.reports where kind = c.kind and subject_id = c.subject_id and reporter_id = me) then raise exception 'conflict_of_interest'; end if;
  update private.cases set state = 'closed', decision = outcome, category = reason, decided_by = me, decided_at = now(), note = coalesce(internal_note, '') where id = c.id;
- if c.kind = 'message' and outcome <> 'keep' then delete from public.messages where id = c.subject_id; end if;
+ if c.kind = 'message' and outcome <> 'keep' then
+  perform private.keep_evidence('message', c.subject_id, c.author_id);
+  delete from public.messages where id = c.subject_id;
+ end if;
  perform private.set_state(c.kind, c.subject_id, (case outcome when 'keep' then 'published' when 'limit' then 'limited' else 'removed' end)::public.content_state, reason = 'self_harm' and outcome in ('keep','limit'));
- if outcome = 'suspend' and c.author_id is not null then
-  insert into private.suspensions(user_id, case_id) values (c.author_id, c.id) on conflict (user_id) do nothing;
- elsif c.appeal_of is not null and appealed.decision = 'suspend' then
-  delete from private.suspensions where user_id = c.author_id and case_id = appealed.id;
+ if outcome = 'suspend' then
+  -- The author may have deleted the account meanwhile, and may have a new one with the same email.
+  for rider in select c.author_id where c.author_id is not null union select unnest(successors) from private.departed where user_id = c.author_id loop
+   insert into private.suspensions(user_id, case_id) values (rider, c.id) on conflict do nothing;
+   perform private.remember_email(rider);
+  end loop;
  end if;
- if c.author_id is not null then
-  if c.appeal_of is not null then
-   update public.appeals set result = case when outcome = 'keep' then 'reversed' else 'upheld' end where case_id = c.appeal_of;
-  end if;
-  insert into public.notices(user_id, type, kind, subject_id, case_id, category, decision)
-  values (c.author_id, case when c.appeal_of is null then 'decision' else 'appeal_result' end, c.kind, case when c.kind in ('post','comment') then c.subject_id end, c.id, reason, outcome);
+ people := array(select p.id from public.profiles p where p.id = c.author_id or p.id in (select user_id from private.suspensions where case_id in (c.id, appealed.id)));
+ -- Lifting a suspension deletes its email records too.
+ if outcome <> 'suspend' and appealed.decision = 'suspend' then delete from private.suspensions where case_id = appealed.id; end if;
+ if c.appeal_of is not null then
+  update public.appeals set result = case when outcome = 'keep' then 'reversed' else 'upheld' end where case_id = c.appeal_of;
  end if;
+ insert into public.notices(user_id, type, kind, subject_id, case_id, category, decision)
+ select unnest(people), case when c.appeal_of is null then 'decision' else 'appeal_result' end, c.kind, case when c.kind in ('post','comment') then c.subject_id end, c.id, reason, outcome;
+ delete from private.departed where user_id = c.author_id and not exists(select 1 from private.cases where author_id = c.author_id and state = 'open');
  perform private.close_reports(c.kind, c.subject_id, outcome);
  perform private.log('admin', 'case_decided', c.kind, c.subject_id, c.id, jsonb_build_object('decision', outcome, 'category', reason, 'before', c.category, 'overdue', c.due_at < now()));
 end$$;
@@ -457,20 +595,26 @@ begin
 end$$;
 
 -- ---------- clean-up when content goes away ----------
-create function private.content_gone() returns trigger language plpgsql security definer set search_path = '' as $$
-declare subject_kind text := tg_argv[0]; c private.cases;
+-- An open case stays open: the reviewer decides about the kept content, and the decision counts for the author.
+create function private.keep_before_delete() returns trigger language plpgsql security definer set search_path = '' as $$
+declare author uuid := (case tg_argv[0] when 'rider' then to_jsonb(old)->>'id' when 'message' then to_jsonb(old)->>'sender_id' else to_jsonb(old)->>'author_id' end)::uuid;
 begin
- delete from private.checks where kind = subject_kind and subject_id = old.id;
- for c in update private.cases set state = 'closed', decision = 'gone', decided_at = now() where kind = subject_kind and subject_id = old.id and state = 'open' returning * loop
-  perform private.log('system', 'case_closed_content_gone', c.kind, c.subject_id, c.id, jsonb_build_object('category', c.category));
- end loop;
- perform private.close_reports(subject_kind, old.id, 'gone');
+ if exists(select 1 from private.cases where kind = tg_argv[0] and subject_id = old.id and (state = 'open' or decision <> 'keep' and private.is_child_safety(kind, subject_id))) then
+  perform private.keep_evidence(tg_argv[0], old.id, author);
+ end if;
+ return old;
+end$$;
+create trigger post_kept before delete on public.posts for each row execute function private.keep_before_delete('post');
+create trigger comment_kept before delete on public.comments for each row execute function private.keep_before_delete('comment');
+create trigger rider_kept before delete on public.profiles for each row execute function private.keep_before_delete('rider');
+create trigger message_kept before delete on public.messages for each row execute function private.keep_before_delete('message');
+create function private.content_gone() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+ delete from private.checks where kind = tg_argv[0] and subject_id = old.id;
  return null;
 end$$;
 create trigger post_gone after delete on public.posts for each row execute function private.content_gone('post');
 create trigger comment_gone after delete on public.comments for each row execute function private.content_gone('comment');
-create trigger rider_gone after delete on public.profiles for each row execute function private.content_gone('rider');
-create trigger message_gone after delete on public.messages for each row execute function private.content_gone('message');
 create function private.media_gone() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
  insert into private.file_cleanup(bucket, path) values ('post-uploads', old.upload_path) on conflict do nothing;
@@ -485,8 +629,30 @@ begin
 end$$;
 create trigger block_ends_follow after insert on public.blocks for each row execute function private.block_unfollows();
 
+-- For the deletion of a whole account: which of these files a case still needs.
+create function public.held_files(paths text[]) returns text[] language sql stable security definer set search_path = '' as $$
+ select coalesce(array_agg(x), '{}') from unnest(paths) x where private.is_held(x);
+$$;
+-- After the configured period. Open cases and child safety are left alone.
+create function public.purge_expired() returns integer language plpgsql security definer set search_path = '' as $$
+declare e private.evidence; n integer := 0; before timestamptz := now() - make_interval(days => private.setting('evidence_days'));
+begin
+ for e in select * from private.evidence x where not private.is_child_safety(x.kind, x.subject_id)
+  and not exists(select 1 from private.cases where kind = x.kind and subject_id = x.subject_id and state = 'open')
+  and (select max(decided_at) from private.cases where kind = x.kind and subject_id = x.subject_id) < before for update skip locked loop
+  insert into private.file_cleanup(bucket, path) select f.bucket, f.path from private.evidence_files f where f.evidence_id = e.id
+   and not exists(select 1 from public.profiles where photo_path = f.path) and not exists(select 1 from public.post_media where f.path in (clean_path, upload_path)) on conflict do nothing;
+  delete from private.evidence where id = e.id;
+  perform private.log('system', 'evidence_cleared', e.kind, e.subject_id, null);
+  n := n + 1;
+ end loop;
+ update private.cases set explanation = '' where explanation <> '' and state = 'closed' and decided_at < before and not private.is_child_safety(kind, subject_id);
+ delete from private.banned_emails b where saved_at < now() - make_interval(days => private.setting('banned_email_days')) and not exists(select 1 from public.profiles where id = b.user_id);
+ delete from private.suspensions s where not exists(select 1 from public.profiles where id = s.user_id) and not exists(select 1 from private.banned_emails b where b.user_id = s.user_id and b.case_id = s.case_id);
+ return n;
+end$$;
 create function public.claim_file_cleanup(batch integer default 100) returns table(bucket text, path text) language sql stable security definer set search_path = '' as $$
- select bucket, path from private.file_cleanup order by created_at limit batch;
+ select bucket, path from private.file_cleanup where not private.is_held(path) order by created_at limit batch;
 $$;
 create function public.finish_file_cleanup(done_bucket text, done_paths text[]) returns void language sql security definer set search_path = '' as $$
  delete from private.file_cleanup where bucket = done_bucket and path = any(done_paths);
@@ -504,12 +670,31 @@ begin
  delete from private.admins where user_id = me;
  perform private.log('system', 'account_deletion_requested', 'rider', me, null);
 end$$;
-create function private.no_return() returns trigger language plpgsql security definer set search_path = '' as $$
+create function private.rider_leaves() returns trigger language plpgsql security definer set search_path = '' as $$
+declare hash text;
 begin
+ perform private.remember_email(old.id);
+ if exists(select 1 from private.cases where author_id = old.id and state = 'open') then
+  select private.email_hash(email) into hash from auth.users where id = old.id;
+  if hash is not null then insert into private.departed(user_id, email_hash) values (old.id, hash) on conflict do nothing; end if;
+ end if;
+ return old;
+end$$;
+create trigger profile_leaves before delete on public.profiles for each row execute function private.rider_leaves();
+create function private.may_have_profile() returns trigger language plpgsql security definer set search_path = '' as $$
+declare hash text;
+begin
+ -- Row security refuses other people's ids. Nothing about them is said here.
+ if new.id is distinct from coalesce(auth.uid(), new.id) or exists(select 1 from public.profiles where id = new.id) then return new; end if;
  if exists(select 1 from private.account_deletions where user_id = new.id) then raise exception 'account_deleted'; end if;
+ select private.email_hash(email) into hash from auth.users where id = new.id;
+ -- An account that cannot be compared is not let in.
+ if hash is null then raise exception 'email_required'; end if;
+ if exists(select 1 from private.banned_emails where email_hash = hash) then raise exception 'profile_refused'; end if;
+ update private.departed set successors = successors || new.id where email_hash = hash;
  return new;
 end$$;
-create trigger profile_not_deleted before insert on public.profiles for each row execute function private.no_return();
+create trigger profile_not_deleted before insert on public.profiles for each row execute function private.may_have_profile();
 create function public.pending_account_deletions() returns table(user_id uuid) language sql stable security definer set search_path = '' as $$
  select user_id from private.account_deletions order by requested_at limit 20;
 $$;
@@ -656,29 +841,37 @@ grant insert (post_id, user_id) on public.post_likes, public.post_saves, public.
 grant insert (follower_id, followee_id) on public.follows to authenticated;
 grant update (read_at) on public.notices to authenticated;
 grant insert (category) on public.reports to authenticated;
+revoke select on public.reports from authenticated;
+grant select (id, reporter_id, target_id, reason, created_at, kind, subject_id, category, state) on public.reports to authenticated;
 
 revoke all on all tables in schema private from public, anon, authenticated;
 revoke all on all functions in schema private from public, anon, authenticated;
 grant execute on function private.can_view_rider(uuid), private.can_view_photo(text), private.can_send_message(uuid), private.is_member(uuid), private.can_view_post(uuid),
- private.can_view_media(text), private.can_review_media(text), private.can_upload(text), private.valid_ride_card(jsonb) to authenticated;
+ private.can_view_media(text), private.can_review_media(text), private.can_upload(text), private.valid_ride_card(jsonb), private.is_held(text), private.is_file_open(text) to authenticated;
 grant usage on schema private to service_role;
 grant execute on function private.valid_ride_card(jsonb) to service_role;
 revoke all on function public.submit_post(uuid), public.file_report(text, uuid, text, text), public.appeal_decision(uuid, text), public.am_admin(), public.admin_queue(), public.admin_open_case(uuid),
  public.admin_decide(uuid, text, text, text), public.admin_log(integer), public.delete_my_account(text), public.export_my_data(), public.community_feed(text, boolean, text, uuid, integer, integer), public.post_comments(uuid),
  public.claim_checks(integer), public.finish_check(uuid, uuid, jsonb), public.set_admin(uuid, boolean), public.claim_file_cleanup(integer), public.finish_file_cleanup(text, text[]),
- public.pending_account_deletions(), public.finish_account_deletion(uuid) from public, anon, authenticated;
+ public.pending_account_deletions(), public.finish_account_deletion(uuid), public.held_files(text[]), public.purge_expired(), public.request_profile_review(text) from public, anon, authenticated;
 grant execute on function public.submit_post(uuid), public.file_report(text, uuid, text, text), public.appeal_decision(uuid, text), public.am_admin(), public.admin_queue(), public.admin_open_case(uuid),
- public.admin_decide(uuid, text, text, text), public.admin_log(integer), public.delete_my_account(text), public.export_my_data(), public.community_feed(text, boolean, text, uuid, integer, integer), public.post_comments(uuid) to authenticated;
+ public.admin_decide(uuid, text, text, text), public.admin_log(integer), public.delete_my_account(text), public.export_my_data(), public.community_feed(text, boolean, text, uuid, integer, integer), public.post_comments(uuid), public.request_profile_review(text) to authenticated;
 -- The moderation service only. Its key never leaves the server.
 grant execute on function public.claim_checks(integer), public.finish_check(uuid, uuid, jsonb), public.set_admin(uuid, boolean), public.claim_file_cleanup(integer), public.finish_file_cleanup(text, text[]),
- public.pending_account_deletions(), public.finish_account_deletion(uuid) to service_role;
+ public.pending_account_deletions(), public.finish_account_deletion(uuid), public.held_files(text[]), public.purge_expired() to service_role;
 
 -- ---------- files ----------
 insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types) values
  ('post-uploads', 'post-uploads', false, 8388608, array['image/jpeg']), ('post-media', 'post-media', false, 8388608, array['image/jpeg']) on conflict (id) do nothing;
-create policy post_upload_read on storage.objects for select to authenticated using (bucket_id = 'post-uploads' and ((storage.foldername(name))[1] = auth.uid()::text or private.can_review_media(name)));
+create policy post_upload_read on storage.objects for select to authenticated using (bucket_id = 'post-uploads' and ((storage.foldername(name))[1] = auth.uid()::text and private.is_file_open(name) or private.can_review_media(name)));
 create policy post_upload_add on storage.objects for insert to authenticated with check (bucket_id = 'post-uploads' and private.can_upload(name));
 create policy post_media_read on storage.objects for select to authenticated using (bucket_id = 'post-media' and (private.can_view_media(name) or private.can_review_media(name)));
+drop policy rider_photo_read on storage.objects;
+create policy rider_photo_read on storage.objects for select to authenticated
+ using (bucket_id = 'rider-photos' and (private.can_view_photo((storage.foldername(name))[1]) and private.is_file_open(name) or private.can_review_media(name)));
+drop policy rider_photo_delete on storage.objects;
+create policy rider_photo_delete on storage.objects for delete to authenticated
+ using (bucket_id = 'rider-photos' and (storage.foldername(name))[1] = auth.uid()::text and not private.is_held(name));
 drop policy rider_photo_add on storage.objects;
 create policy rider_photo_add on storage.objects for insert to authenticated
  with check (bucket_id = 'rider-photos' and (storage.foldername(name))[1] = auth.uid()::text and exists(select 1 from public.profiles where id = auth.uid()));

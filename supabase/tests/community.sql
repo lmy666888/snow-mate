@@ -14,7 +14,7 @@
 reset role;
 grant usage on schema test to service_role;
 grant execute on all functions in schema test to service_role;
-insert into auth.users(id) values (:'e'),(:'f'),(:'g'),(:'y'),(:'m1'),(:'m2');
+insert into auth.users(id,email) select v.id::uuid, v.id||'@policy.test' from (values (:'e'),(:'f'),(:'g'),(:'y'),(:'m1'),(:'m2')) v(id);
 insert into public.profiles(id,display_name,home_region) values (:'e','Eve','US-VT'),(:'f','Fin','US-VT'),(:'g','Gus','US-CO'),(:'y','NoAge','US-VT'),(:'m1','ModOne','US-VT'),(:'m2','ModTwo','US-VT');
 insert into public.rider_private(user_id,birth_date) values (:'e','1995-01-01'),(:'f','1995-01-01'),(:'g','1995-01-01'),(:'m1','1990-01-01'),(:'m2','1990-01-01');
 -- What the moderation service does, for one subject.
@@ -313,7 +313,7 @@ set role authenticated;
 select test.login(:'e');
 delete from public.posts where id=:'p2';
 reset role;
-select test.ok((select state='closed' and decision='gone' from private.cases where subject_id=:'p2'),'own deletion: closes the case');
+select test.ok((select state='open' from private.cases where subject_id=:'p2'),'own deletion: the case stays open');
 insert into storage.objects(bucket_id,name) values('rider-photos',:'e'||'/me.jpg');
 set role authenticated;
 select test.fails('select public.delete_my_account(''yes'')','not_confirmed','delete_my_account: needs the exact word');
@@ -339,6 +339,267 @@ set role service_role;
 select public.finish_account_deletion(:'e');
 select test.ok((select count(*)=0 from public.pending_account_deletions() where user_id=:'e'),'finish_account_deletion: request removed');
 
+-- ---------- content that is under review survives its deletion ----------
+\set hal '20000000-0000-4000-8000-000000000011'
+\set ivy '20000000-0000-4000-8000-000000000012'
+\set jo '20000000-0000-4000-8000-000000000013'
+\set kit '20000000-0000-4000-8000-000000000014'
+\set lou '20000000-0000-4000-8000-000000000015'
+\set kit2 '20000000-0000-4000-8000-000000000016'
+\set kit3 '20000000-0000-4000-8000-000000000017'
+\set max '20000000-0000-4000-8000-000000000018'
+\set max2 '20000000-0000-4000-8000-000000000019'
+\set h1 '31000000-0000-4000-8000-000000000001'
+\set h2 '31000000-0000-4000-8000-000000000002'
+\set h3 '31000000-0000-4000-8000-000000000003'
+\set h4 '31000000-0000-4000-8000-000000000004'
+\set h5 '31000000-0000-4000-8000-000000000005'
+\set h6 '31000000-0000-4000-8000-000000000006'
+\set i1 '31000000-0000-4000-8000-000000000011'
+reset role;
+create function test.member(rider uuid, name text, address text) returns void language plpgsql as $$
+begin
+ insert into auth.users(id,email) values(rider,address);
+ insert into public.profiles(id,display_name,home_region) values(rider,name,'US-VT');
+ insert into public.rider_private(user_id,birth_date) values(rider,'1994-01-01');
+end$$;
+create function test.published(post uuid, author uuid, words text) returns void language sql as $$
+ insert into public.posts(id,author_id,body,state,published_at) values(post,author,words,'published',now())$$;
+create function test.decide(admin uuid, subject uuid, outcome text, reason text) returns void language plpgsql as $$
+begin
+ perform test.login(admin); perform public.admin_open_case(test.case_of(subject)); perform public.admin_decide(test.case_of(subject),outcome,reason);
+end$$;
+grant execute on function test.decide(uuid,uuid,text,text) to authenticated;
+select test.member(:'hal','Hal','hal@policy.test'), test.member(:'ivy','Ivy','ivy@policy.test'), test.member(:'jo','Jo','jo@policy.test'),
+ test.member(:'kit','Kit','kit.rider@gmail.com'), test.member(:'lou','Lou','lou@policy.test'), test.member(:'max','Max','max@policy.test');
+select test.published(:'h1',:'hal','held one'), test.published(:'h2',:'hal','held two'), test.published(:'h3',:'hal','held three'), test.published(:'h4',:'hal','held four'), test.published(:'h5',:'hal','plain five'), test.published(:'h6',:'hal','held six'), test.published(:'i1',:'ivy','post by ivy');
+insert into public.post_media(post_id,position,upload_path,clean_path,width,height) values(:'h1',0,'hal/h1/0.jpg','hal/h1.jpg',9,9),(:'h2',0,'hal/h2/0.jpg','hal/h2.jpg',9,9),(:'h3',0,:'hal'||'/h3/0.jpg',null,null,null);
+insert into storage.objects(bucket_id,name) values('post-media','hal/h1.jpg'),('post-media','hal/h2.jpg'),('post-uploads',:'hal'||'/h3/0.jpg'),('rider-photos',:'hal'||'/old.jpg');
+set role authenticated;
+select test.login(:'ivy');
+select public.file_report('post',:'h1','child_safety');
+select public.file_report('post',:'h2','scam');
+select public.file_report('post',:'h3','scam');
+select test.login(:'hal');
+delete from public.posts where id in (:'h1',:'h2',:'h3');
+select test.ok((select count(*)=0 from public.posts where id=:'h1') and (select count(*)=0 from public.community_feed('mine') where id=:'h1') and public.export_my_data()::text not like '%held one%' and (select count(*)=0 from storage.objects where name in ('hal/h1.jpg',:'hal'||'/h3/0.jpg')),'held post: gone for its author, with its pictures');
+select test.login(:'ivy');
+select test.ok((select count(*)=0 from public.posts where id=:'h1') and (select count(*)=0 from storage.objects where name='hal/h1.jpg'),'held post: gone for everyone else');
+select test.ok((select count(*)=0 from public.notices where type='report_result'),'held post: the reporter waits for a real decision');
+select test.login(:'m1');
+select test.ok((select category='child_safety' and reports=1 from public.admin_queue() where id=test.case_of(:'h1')),'held post: deleting it does not close the case');
+select test.ok((select j->'content'->>'body'='held one' and (j->>'deleted')::boolean and j->'content'->'media'->0->>'path'='hal/h1.jpg' from public.admin_open_case(test.case_of(:'h1')) j),'held post: words open to the reviewer');
+select test.ok((select count(*)=1 from storage.objects where name='hal/h1.jpg'),'held post: picture open to the reviewer');
+set role service_role;
+select test.ok((select count(*)=0 from public.claim_file_cleanup(1000) where path in ('hal/h1.jpg','hal/h2.jpg',:'hal'||'/h3/0.jpg')),'held post: file clean-up skips its pictures');
+set role authenticated;
+select test.login(:'m1');
+select public.admin_decide(test.case_of(:'h1'),'remove','child_safety');
+select test.decide(:'m1',:'h2','remove','scam');
+select test.login(:'ivy');
+select test.ok((select count(*)=2 from public.notices where type='report_result' and decision='action'),'held post: the reporter is told after the decision');
+select public.file_report('post',:'h4','scam');
+select test.login(:'m1');
+select test.ok((select jsonb_array_length(public.admin_open_case(test.case_of(:'h4'))->'history')=2),'held post: the decision counts in the author''s history');
+
+-- comments, also when the post under them is deleted by somebody else
+select test.login(:'hal');
+insert into public.comments(post_id,author_id,body) values(:'i1',:'hal','held comment');
+reset role;
+update public.comments set state='published' where body='held comment';
+select id as hc from public.comments where body='held comment' \gset
+set role authenticated;
+select test.login(:'jo');
+select public.file_report('comment',:'hc','harassment');
+select test.login(:'ivy');
+delete from public.posts where id=:'i1';
+select test.login(:'m1');
+select test.ok((select public.admin_open_case(test.case_of(:'hc'))->'content'->>'body'='held comment'),'held comment: survives the deletion of the post');
+
+-- profiles: the reported version, not a later one
+select test.login(:'hal');
+update public.profiles set bio='reported words', photo_path=:'hal'||'/old.jpg' where id=:'hal';
+select test.login(:'jo');
+insert into public.reports(reporter_id,target_id,reason) values(:'jo',:'hal','placeholder');
+select test.login(:'hal');
+update public.profiles set bio='harmless words', photo_path=null where id=:'hal';
+select set_config('storage.allow_delete_query','true',false); -- what the Storage API sets
+delete from storage.objects where name=:'hal'||'/old.jpg';
+select test.ok((select count(*)=0 from storage.objects where name=:'hal'||'/old.jpg'),'held profile photo: gone for its owner');
+select test.login(:'m1');
+select test.ok((select j->'content'->>'body' like '%harmless words' and j->'earlier'->0->>'body' like '%reported words' from public.admin_open_case(test.case_of(:'hal')) j),'held profile: the reviewer sees the reported words');
+select test.ok((select count(*)=1 from storage.objects where name=:'hal'||'/old.jpg'),'held profile: the reviewer sees the reported photo');
+
+-- messages, an open appeal, and the deletion of the whole account
+reset role;
+insert into public.matches(id,user_a,user_b) values('32000000-0000-4000-8000-000000000001',least(:'hal'::uuid,:'ivy'::uuid),greatest(:'hal'::uuid,:'ivy'::uuid));
+insert into public.conversations(id,match_id) values('32000000-0000-4000-8000-000000000002','32000000-0000-4000-8000-000000000001');
+insert into public.conversation_members(conversation_id,user_id) values('32000000-0000-4000-8000-000000000002',:'hal'),('32000000-0000-4000-8000-000000000002',:'ivy');
+insert into public.messages(id,conversation_id,sender_id,body) values('32000000-0000-4000-8000-000000000003','32000000-0000-4000-8000-000000000002',:'hal','held message'),('32000000-0000-4000-8000-000000000004','32000000-0000-4000-8000-000000000002',:'hal','plain message');
+\set msg '32000000-0000-4000-8000-000000000003'
+set role authenticated;
+select test.login(:'ivy');
+select public.file_report('message',:'msg','harassment');
+select public.file_report('post',:'h6','child_safety');
+select test.decide(:'m1',:'h6','remove','child_safety');
+select test.decide(:'m1',:'h4','remove','scam');
+select test.login(:'hal');
+select public.appeal_decision(test.case_of(:'h4'),'held appeal');
+select public.delete_my_account('DELETE');
+select test.login(:'ivy');
+select test.ok((select count(*)=0 from public.messages where conversation_id='32000000-0000-4000-8000-000000000002') and (select count(*)=0 from public.posts where author_id=:'hal'),'account deletion: everything gone for others');
+select test.login(:'m2');
+select test.ok((select public.admin_open_case(test.case_of(:'msg'))->'content'->>'body'='held message'),'account deletion: a reported message stays for the reviewer');
+select test.ok((select j->'content'->>'body'='held four' and j->>'appeal'='held appeal' from public.admin_open_case(test.case_of(:'h4')) j),'account deletion: an open appeal keeps its content and explanation');
+select test.ok((select j::text like '%reported words%' from public.admin_open_case(test.case_of(:'hal')) j),'account deletion: a reported profile stays for the reviewer');
+select public.admin_decide(test.case_of(:'msg'),'remove','harassment');
+select public.admin_decide(test.case_of(:'h4'),'keep','other');
+reset role;
+select test.ok((select count(*)=0 from private.evidence where content::text like '%plain%') and (select count(*)=0 from public.posts where author_id=:'hal') and (select count(*)=0 from public.rider_private where user_id=:'hal') and (select count(*)=0 from public.profiles where id=:'hal'),'account deletion: nothing without an open case is kept');
+select test.ok((select count(*)=1 from private.evidence where subject_id=:'h6'),'account deletion: confirmed child safety content waits for manual handling');
+
+-- end of the retention period
+set role service_role;
+select public.purge_expired();
+select test.ok(public.held_files(array['hal/h1.jpg','hal/h2.jpg','nothing.jpg']) @> array['hal/h1.jpg','hal/h2.jpg'] and not public.held_files(array['nothing.jpg']) @> array['nothing.jpg'],'retention: nothing is cleared before its time');
+reset role;
+update private.cases set decided_at=now()-interval '20 years' where state='closed' and author_id=:'hal';
+set role service_role;
+select public.purge_expired();
+reset role;
+select test.ok((select count(*)=0 from private.evidence where subject_id in (:'h2',:'msg',:'h4')) and (select count(*)=1 from private.evidence where subject_id=:'h3') and (select count(*)=0 from private.cases where explanation<>'' and author_id=:'hal'),'retention: closed cases are cleared, open ones are not');
+select test.ok((select count(*)=2 from private.evidence where subject_id in (:'h1',:'h6')),'retention: child safety is never cleared automatically');
+set role service_role;
+select test.ok((select count(*)=1 from public.claim_file_cleanup(1000) where path='hal/h2.jpg') and (select count(*)=0 from public.claim_file_cleanup(1000) where path='hal/h1.jpg'),'retention: files follow their case');
+
+-- ---------- a suspended rider cannot start again with the same email ----------
+set role authenticated;
+select test.login(:'ivy');
+insert into public.reports(reporter_id,target_id,reason) values(:'ivy',:'kit','placeholder');
+select test.decide(:'m1',:'kit','suspend','harassment');
+select test.login(:'kit');
+select public.delete_my_account('DELETE');
+reset role;
+delete from auth.users where id=:'kit';
+insert into auth.users(id,email) values(:'kit2','KitRider+again@googlemail.com'),(:'kit3','kit.rider@policy.test');
+set role authenticated;
+select test.login(:'kit2');
+select test.fails(format('insert into public.profiles(id,display_name) values(%L,''Kit'')',:'kit2'),'profile_refused','suspended email: no new profile, whatever the spelling');
+select test.ok((select count(*)=0 from public.profiles where id=:'kit2'),'suspended email: nothing was stored');
+select test.login(:'kit3');
+select test.denied(format('insert into public.profiles(id,display_name) values(%L,''Kit'')',:'kit2'),'suspended email: cannot be probed for somebody else');
+insert into public.profiles(id,display_name) values(:'kit3','Other');
+select test.ok((select count(*)=1 from public.profiles where id=:'kit3'),'another email: accepted, this is a known limit');
+reset role;
+select test.ok((select count(*)>0 and bool_and(email_hash ~ '^[0-9a-f]{64}$') from private.banned_emails where user_id=:'kit') and (select count(*)=0 from private.banned_emails b where to_jsonb(b)::text ilike '%kit%rider%' or email_hash in (encode(sha256('kitrider@gmail.com'),'hex'),encode(sha256('kit.rider@gmail.com'),'hex'))),'suspended email: stored only as a keyed hash');
+set role authenticated;
+select test.denied('select * from private.banned_emails','banned_emails: riders refused');
+select test.denied('select private.email_hash(''x@y.test'')','email_hash: riders refused');
+select test.login(:'kit2');
+select public.request_profile_review('please look');
+select public.request_profile_review('please look twice');
+select test.login(:'m1');
+select test.ok((select count(*)=1 from public.admin_queue() where id=test.case_of(:'kit')),'refused profile: a review can be requested, once');
+select public.admin_open_case(test.case_of(:'kit'));
+select test.fails(format('select public.admin_decide(%L,''keep'',''other'')',test.case_of(:'kit')),'conflict_of_interest','refused profile: not reviewed by the same administrator');
+select test.login(:'m2');
+select test.ok((select public.admin_open_case(test.case_of(:'kit'))->>'appeal'='please look'),'refused profile: the explanation is shown');
+select public.admin_decide(test.case_of(:'kit'),'keep','other');
+reset role;
+select test.ok((select count(*)=0 from private.banned_emails where user_id=:'kit') and (select count(*)=0 from private.suspensions where user_id=:'kit'),'appeal accepted: the email record is deleted too');
+set role authenticated;
+select test.login(:'kit2');
+insert into public.profiles(id,display_name) values(:'kit2','Kit');
+select test.ok((select count(*)=1 from public.profiles where id=:'kit2'),'appeal accepted: a new profile is possible');
+
+-- deleting the account before the decision, and coming back at once
+reset role;
+select test.published('31000000-0000-4000-8000-000000000021',:'max','max one');
+\set x1 '31000000-0000-4000-8000-000000000021'
+set role authenticated;
+select test.login(:'ivy');
+select public.file_report('post',:'x1','harassment');
+select test.login(:'max');
+select public.delete_my_account('DELETE');
+reset role;
+delete from auth.users where id=:'max';
+select test.login(:'max2');
+select test.member(:'max2','Max','MAX@policy.test');
+set role authenticated;
+select test.decide(:'m1',:'x1','suspend','harassment');
+select test.login(:'max2');
+select test.denied(format('insert into public.posts(author_id,body) values(%L,''x'')',:'max2'),'suspended after deletion: the new account is suspended too');
+select test.ok((select count(*)=1 from public.notices where decision='suspend'),'suspended after deletion: the new account is told');
+select public.appeal_decision(case_id,'Please') from public.notices where decision='suspend';
+select test.decide(:'m2',:'x1','keep','other');
+reset role;
+select test.ok((select count(*)=0 from private.suspensions where user_id in (:'max',:'max2')) and (select count(*)=0 from private.banned_emails where user_id in (:'max',:'max2')) and (select count(*)=0 from private.departed where user_id=:'max'),'suspended after deletion: an accepted appeal clears both accounts');
+
+-- the period for the hash
+set role authenticated;
+select test.login(:'ivy');
+insert into public.reports(reporter_id,target_id,reason) values(:'ivy',:'kit2','placeholder');
+select test.decide(:'m1',:'kit2','suspend','harassment');
+reset role;
+update private.banned_emails set saved_at=now()-interval '20 years';
+set role service_role;
+select public.purge_expired();
+reset role;
+select test.ok((select count(*)=1 from private.banned_emails where user_id=:'kit2'),'banned email: kept while the suspended account exists');
+delete from public.profiles where id=:'kit2';
+update private.banned_emails set saved_at=now()-interval '20 years';
+set role service_role;
+select public.purge_expired();
+reset role;
+select test.ok((select count(*)=0 from private.banned_emails where user_id=:'kit2') and (select count(*)=0 from private.suspensions where user_id=:'kit2'),'banned email: cleared after its period');
+
+-- ---------- one account cannot hide many posts ----------
+select test.published(('33000000-0000-4000-8000-0000000000'||lpad(n::text,2,'0'))::uuid,:'jo','target '||n) from generate_series(1,14) n;
+create function test.target(n integer) returns uuid language sql immutable as $$select ('33000000-0000-4000-8000-0000000000'||lpad(n::text,2,'0'))::uuid$$;
+grant execute on function test.target(integer) to authenticated;
+set role authenticated;
+select test.login(:'lou');
+select public.file_report('post',test.target(n),case when n%2=0 then 'child_safety' else 'nonconsensual' end) from generate_series(1,5) n;
+reset role;
+select test.ok((select count(*)=3 from public.posts where author_id=:'jo' and state='review'),'urgent hide: three a day for one account');
+select test.ok((select count(*)=5 from private.cases where subject_id in (select test.target(n) from generate_series(1,5) n) and state='open' and priority=0),'urgent hide: later reports still queue with top priority');
+set role authenticated;
+select test.login(:'ivy');
+select public.file_report('post',test.target(4),'child_safety');
+reset role;
+select test.ok((select state='review' from public.posts where id=test.target(4)) and (select state='published' from public.posts where id=test.target(5)),'urgent hide: two different accounts hide at once');
+update public.reports set created_at=now()-interval '25 hours' where reporter_id=:'lou';
+set role authenticated;
+select test.login(:'lou');
+select public.file_report('post',test.target(6),'child_safety');
+reset role;
+select test.ok((select state='review' from public.posts where id=test.target(6)),'urgent hide: available again after a day');
+set role authenticated;
+select test.decide(:'m1',test.target(1),'keep','other'), test.decide(:'m1',test.target(2),'keep','other');
+select test.decide(:'m1',test.target(3),'keep','other');
+reset role;
+update public.reports set created_at=now()-interval '25 hours' where reporter_id=:'lou';
+set role authenticated;
+select test.login(:'lou');
+select public.file_report('post',test.target(7),'child_safety');
+reset role;
+select test.ok((select state='published' from public.posts where id=test.target(7)) and (select state='open' and priority=0 from private.cases where subject_id=test.target(7)),'urgent hide: not for an account whose reports were often dismissed, the report still counts');
+set role authenticated;
+select test.login(:'m1');
+select test.ok((select not burst from public.admin_queue() where id=test.case_of(test.target(7))),'report burst: not shown for a few reports');
+select test.login(:'lou');
+select public.file_report('post',test.target(n),'scam') from generate_series(8,14) n;
+select public.file_report('post',id,'scam') from public.posts where author_id=:'ivy';
+select test.denied('select hid, outcome from public.reports','reports: the reporter cannot read how a report was used');
+reset role;
+select test.published(('33000000-0000-4000-8000-0000000001'||lpad(n::text,2,'0'))::uuid,:'jo','more '||n) from generate_series(1,2) n;
+set role authenticated;
+select test.login(:'lou');
+select public.file_report('post','33000000-0000-4000-8000-000000000101','scam'), public.file_report('post','33000000-0000-4000-8000-000000000102','scam');
+select test.login(:'m1');
+select test.ok((select burst from public.admin_queue() where id=test.case_of(test.target(8))) and (select (j->>'burst')::boolean and j::text not like '%'||:'lou'||'%' and j::text not like '%Lou%' from public.admin_open_case(test.case_of(test.target(8))) j),'report burst: shown to the reviewer without a name');
+reset role;
+
 -- anonymous and API surface
 set role anon;
 select test.denied('select * from public.posts','anonymous: posts denied');
@@ -351,6 +612,6 @@ select test.denied('select public.export_my_data()','anonymous: export denied');
 select test.denied('select public.admin_queue()','anonymous: administration denied');
 reset role;
 select test.ok((select bool_and(relrowsecurity) from pg_class where relnamespace='public'::regnamespace and relkind='r'),'every public table has row level security');
-select test.ok((select array_agg(p.proname::text order by p.proname)=array['can_review_media','can_send_message','can_upload','can_view_media','can_view_photo','can_view_post','can_view_rider','is_member','valid_ride_card'] from pg_proc p where p.pronamespace='private'::regnamespace and has_function_privilege('authenticated',p.oid,'execute')),'private helpers: only the policy checks are callable');
+select test.ok((select array_agg(p.proname::text order by p.proname)=array['can_review_media','can_send_message','can_upload','can_view_media','can_view_photo','can_view_post','can_view_rider','is_file_open','is_held','is_member','valid_ride_card'] from pg_proc p where p.pronamespace='private'::regnamespace and has_function_privilege('authenticated',p.oid,'execute')),'private helpers: only the policy checks are callable');
 select test.ok((select count(*)=0 from pg_class where relnamespace='private'::regnamespace and relkind='r' and has_table_privilege('authenticated',oid,'select,insert,update,delete')),'private tables: no rider access');
 select 'All M1.3 Community policy checks passed.' as result;
