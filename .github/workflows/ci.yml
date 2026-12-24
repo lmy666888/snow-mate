@@ -38,6 +38,9 @@ jobs:
       - run: pnpm hardware:test
       - run: pnpm ride-dataset:typecheck
       - run: pnpm ride-dataset:test
+      - run: pnpm ride-track:typecheck
+      - run: pnpm ride-track:test
+      - run: pnpm ride-day --check
       - run: pnpm ml:golden --check
       - run: pnpm lab:typecheck
       - run: pnpm lab:test
