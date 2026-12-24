@@ -58,7 +58,12 @@ jobs:
   # Builds what `pnpm phone` prepares. Unsigned, so nothing here can be installed on a phone.
   # No simulator can show that recording survives a locked screen.
   ios:
-    runs-on: xcode-27
+    # Xcode 27 is what the guide installs; its machines can be scarce, so the older one answers sooner.
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [macos-26, xcode-27]
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -94,7 +99,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ios-launch
+          name: ios-launch-${{ matrix.machine }}
           path: ${{ runner.temp }}/launch.png
           if-no-files-found: ignore
   firmware:

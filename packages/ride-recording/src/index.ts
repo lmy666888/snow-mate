@@ -4,3 +4,9 @@ export { analyseRecording } from "./analyse";
 export { EXTENSION } from "./format";
 export type { Span, Stream } from "./health";
 export { recordingReader, type Recording, type RecordingEvent } from "./read";
+export {
+  SUMMARY_VERSION,
+  summarise,
+  type Summary,
+  type TracePoint,
+} from "./summary";

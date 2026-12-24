@@ -1,7 +1,7 @@
 /** Writes the demo day and its invented mountain for the app: generated sensor data, analysed by the
  * same code that will read a phone. `--check` fails when the file is out of date. */
 import { readFileSync, writeFileSync } from "node:fs";
-import { analyseDay, type RideDay } from "../packages/ride-track/src/index";
+import { analyseDay, compactDay } from "../packages/ride-track/src/index";
 import {
   DEMO_DAY,
   generateDay,
@@ -12,34 +12,7 @@ const folder = new URL(
   import.meta.url,
 );
 const day = analyseDay(generateDay(DEMO_DAY, 1).input);
-const digits: Record<string, number> = {
-  lat: 6,
-  lon: 6,
-  rhythm: 3,
-  balance: 3,
-  flow: 3,
-  confidence: 2,
-};
-/** Totals come from every point; only the drawn line is thinned out. */
-const thin: RideDay = {
-  ...day,
-  segments: day.segments.map((s) => ({
-    ...s,
-    track: s.track.map((piece) =>
-      piece.filter(
-        (_, i) =>
-          // The replay needs every second of a run.
-          s.kind === "run" || i % 8 === 0 || i === piece.length - 1,
-      ),
-    ),
-  })),
-};
-const text =
-  JSON.stringify(thin, (key, value: unknown) =>
-    typeof value === "number" && !Number.isInteger(value)
-      ? Number(value.toFixed(digits[key] ?? 1))
-      : value,
-  ) + "\n";
+const text = compactDay(day) + "\n";
 const files = {
   "demoDay.json": text,
   "demoTerrain.json": JSON.stringify(generateTerrain()) + "\n",

@@ -30,6 +30,7 @@ export function RideMap({
   label: string;
 }) {
   const map = useMemo(() => flatten(day), [day]),
+    k = map.scale,
     best = bestRun(day)?.number,
     [width, setWidth] = useState(1);
   // The chosen run is drawn last, on top of the others.
@@ -76,8 +77,8 @@ export function RideMap({
             d={line(piece)}
             stroke={c.muted}
             strokeOpacity={0.45}
-            strokeWidth={8}
-            strokeDasharray="4 22"
+            strokeWidth={8 * k}
+            strokeDasharray={`${4 * k} ${22 * k}`}
             strokeLinecap="round"
             fill="none"
           />
@@ -92,7 +93,7 @@ export function RideMap({
                     <Path
                       d={line(piece)}
                       stroke={c.surface}
-                      strokeWidth={36}
+                      strokeWidth={36 * k}
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       fill="none"
@@ -101,7 +102,7 @@ export function RideMap({
                   <Path
                     d={line(piece)}
                     stroke={scoreColor(run.score.value)}
-                    strokeWidth={on ? 24 : 13}
+                    strokeWidth={(on ? 24 : 13) * k}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     fill="none"
@@ -117,10 +118,14 @@ export function RideMap({
             opacity={selected === null || selected === run.number ? 1 : 0.4}
           >
             {falls.map(([x, y], i) => (
-              <Mark key={i} x={x} y={y} text="!" color={c.gold} />
+              <Mark key={i} x={x} y={y} k={k} text="!" color={c.gold} />
             ))}
             {run.number === best && (
-              <Best pieces={pieces} falls={map.runs.flatMap((r) => r.falls)} />
+              <Best
+                k={k}
+                pieces={pieces}
+                falls={map.runs.flatMap((r) => r.falls)}
+              />
             )}
           </G>
         ))}
@@ -129,24 +134,34 @@ export function RideMap({
   );
 }
 /** Marks the best run where it covers no other mark. */
-function Best({ pieces, falls }: { pieces: Shape[]; falls: Shape }) {
+function Best({
+  k,
+  pieces,
+  falls,
+}: {
+  k: number;
+  pieces: Shape[];
+  falls: Shape;
+}) {
   const points = pieces.flat(),
     room = ([x, y]: [number, number]) =>
       Math.min(...falls.map(([a, b]) => Math.hypot(a - x, b - y)));
   const p = [0.5, 0.35, 0.65, 0.25, 0.75]
     .map((f) => points[Math.floor(points.length * f)]!)
     .filter(Boolean)
-    .find((q) => room(q) > 200);
-  return p ? <Mark x={p[0]} y={p[1]} text="★" color="#5A3552" /> : null;
+    .find((q) => room(q) > 200 * k);
+  return p ? <Mark x={p[0]} y={p[1]} k={k} text="★" color="#5A3552" /> : null;
 }
 function Mark({
   x,
   y,
+  k,
   text,
   color,
 }: {
   x: number;
   y: number;
+  k: number;
   text: string;
   color: string;
 }) {
@@ -155,15 +170,15 @@ function Mark({
       <Circle
         cx={x}
         cy={y}
-        r={58}
+        r={58 * k}
         fill={color}
         stroke={c.surface}
-        strokeWidth={12}
+        strokeWidth={12 * k}
       />
       <SvgText
         x={x}
-        y={y + 27}
-        fontSize={78}
+        y={y + 27 * k}
+        fontSize={78 * k}
         fontWeight="700"
         fill={c.ink}
         textAnchor="middle"

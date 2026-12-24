@@ -33,3 +33,11 @@ export const exportRecording = (file: RecordingFile) =>
     mimeType: "application/octet-stream",
     UTI: "public.data",
   });
+/** Removed together with the recording, see RideRecorderModule.swift. */
+const beside = ({ uri }: RecordingFile) =>
+  new File(uri.replace(/\.snowride$/, ".day.json"));
+export const loadText = async (file: RecordingFile) =>
+  beside(file).exists ? beside(file).text() : null;
+export async function saveText(file: RecordingFile, text: string) {
+  beside(file).write(text);
+}

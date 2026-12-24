@@ -20,6 +20,7 @@ import {
 import { useReducedMotion } from "../../../hooks/useReducedMotion";
 import { clock, demoDay, runsOf } from "../day/model";
 import { RideMap } from "../day/RideMap";
+import { RecordedReplayScreen } from "../../recording/RecordedReplay";
 import { Hud } from "./Hud";
 import { MapPage } from "./MapPage";
 import type { MapPageHandle } from "./MapPage.types";
@@ -34,8 +35,18 @@ import { loadMessage } from "./model";
 /** After this the flat map is shown instead of a spinner. */
 const PATIENCE_MS = 25_000;
 export function ReplayScreen() {
-  const { run: wanted } = useLocalSearchParams<{ run?: string }>(),
-    run = runsOf(demoDay).find((r) => String(r.number) === wanted),
+  const { run, recording } = useLocalSearchParams<{
+    run?: string;
+    recording?: string;
+  }>();
+  return recording ? (
+    <RecordedReplayScreen id={recording} run={run ?? ""} />
+  ) : (
+    <DemoReplay wanted={run} />
+  );
+}
+function DemoReplay({ wanted }: { wanted?: string }) {
+  const run = runsOf(demoDay).find((r) => String(r.number) === wanted),
     [attempt, setAttempt] = useState(0);
   return (
     <ScreenContainer>

@@ -1,16 +1,17 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, View } from "react-native";
+import React, { useCallback, useState } from "react";
+import { Alert, Pressable, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Share, Trash2 } from "lucide-react-native";
-import type { Recording } from "@snowmate/ride-recording";
 import { tr } from "../../i18n";
 import { colors as c } from "../../theme/tokens";
 import { AppButton, AppCard, AppText, Row, go } from "../../components/ui";
-import { exportRecording, readRecording } from "./files";
+import { DayOverview } from "../coach/day/DayOverview";
+import { exportRecording } from "./files";
 import { megabytes, startOf } from "./model";
 import { recorder, type RecordingFile } from "./native";
-import { RecorderPage, SelfCheck } from "./parts";
+import { RecorderPage, SelfCheck, Waiting } from "./parts";
+import { forget, useSummary } from "./summary";
 const when = (id: string, language: string) =>
   startOf(id)?.toLocaleString(language, {
     dateStyle: "medium",
@@ -80,61 +81,55 @@ export function RecordingsScreen() {
 }
 export function RecordingScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>(),
+    loading = useSummary(id),
     { files } = useRecordings(),
+    // A file that cannot be read can still be exported or deleted.
     file = files?.find((f) => f.id === id);
   return (
     <RecorderPage title="Your recording.">
-      {file ? (
-        <Details key={file.id} file={file} />
+      {file && <Name file={file} />}
+      {loading.state === "done" ? (
+        <>
+          <SelfCheck check={loading.summary.check} />
+          <DayOverview
+            day={loading.summary.day}
+            recording={{ id: loading.file.id, trace: loading.summary.trace }}
+          />
+        </>
       ) : (
-        files && <AppText>This recording was not found.</AppText>
+        <Waiting loading={loading} />
       )}
+      {file && <Actions file={file} />}
     </RecorderPage>
   );
 }
-function Details({ file }: { file: RecordingFile }) {
-  const { t, i18n } = useTranslation(),
-    [progress, setProgress] = useState(0),
-    [recording, setRecording] = useState<Recording | null | undefined>(),
-    [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let wanted = true;
-    readRecording(file, setProgress, () => wanted).then(
-      (r) => wanted && setRecording(r),
-      () => wanted && setRecording(null),
-    );
-    return () => {
-      wanted = false;
-    };
-  }, [file]);
-  const attempt = (work: () => Promise<void>) => {
-    setFailed(false);
-    void work().catch(() => setFailed(true));
-  };
+function Name({ file }: { file: RecordingFile }) {
+  const { i18n } = useTranslation();
   return (
-    <>
+    <View>
       <AppText localize={false} variant="title">
         {when(file.id, i18n.language)}
       </AppText>
       <AppText localize={false} style={{ color: c.muted }}>
         {megabytes(file.bytes, i18n.language)}
       </AppText>
-      {recording === undefined && (
-        <Row>
-          <ActivityIndicator color={c.accent} />
-          <AppText localize={false}>
-            {t("Reading the recording… {{value}}%", {
-              value: Math.round(progress * 100),
-            })}
-          </AppText>
-        </Row>
-      )}
-      {recording === null && (
-        <AppText style={{ color: c.coral }}>
-          Nothing in this file can be read. You can still export it.
-        </AppText>
-      )}
-      {recording && <SelfCheck recording={recording} />}
+    </View>
+  );
+}
+function Actions({ file }: { file: RecordingFile }) {
+  const [failed, setFailed] = useState(false);
+  const attempt = (work: () => Promise<unknown>) => {
+    setFailed(false);
+    void work().catch(() => setFailed(true));
+  };
+  const remove = () =>
+    attempt(async () => {
+      await recorder!.remove(file.id);
+      forget();
+      router.back();
+    });
+  return (
+    <>
       <AppButton
         label="Export this recording"
         icon={Share}
@@ -157,11 +152,7 @@ function Details({ file }: { file: RecordingFile }) {
               {
                 text: tr("Delete"),
                 style: "destructive",
-                onPress: () =>
-                  attempt(async () => {
-                    await recorder!.remove(file.id);
-                    router.back();
-                  }),
+                onPress: remove,
               },
             ],
           )

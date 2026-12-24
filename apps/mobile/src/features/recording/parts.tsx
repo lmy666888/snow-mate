@@ -1,8 +1,14 @@
 import React, { useRef, useState } from "react";
-import { Alert, Animated, Pressable, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Animated,
+  Pressable,
+  View,
+} from "react-native";
 import { useTranslation } from "react-i18next";
 import { Square } from "lucide-react-native";
-import type { Recording } from "@snowmate/ride-recording";
+import type { Summary } from "@snowmate/ride-recording";
 import { tr } from "../../i18n";
 import { colors as c } from "../../theme/tokens";
 import {
@@ -16,6 +22,7 @@ import {
 import { clock } from "../coach/day/model";
 import { SENSORS } from "./model";
 import { recorder } from "./native";
+import type { Loading } from "./summary";
 const HOLD_MS = 2000;
 /** Stop takes two seconds of holding, so that a glove or a pocket cannot do it. */
 export function HoldToStop({ onStop }: { onStop: () => void }) {
@@ -104,7 +111,7 @@ export function RecorderPage({
   );
 }
 /** What a tester needs to know: did everything arrive, and if not, when. */
-export function SelfCheck({ recording: r }: { recording: Recording }) {
+export function SelfCheck({ check: r }: { check: Summary["check"] }) {
   const { t } = useTranslation(),
     at = (us: number) => clock(us / 1e6),
     off = r.interruptions.reduce((s, g) => s + g.endUs - g.startUs, 0);
@@ -171,5 +178,32 @@ export function SelfCheck({ recording: r }: { recording: Recording }) {
         )}
       </AppCard>
     </View>
+  );
+}
+export function Waiting({
+  loading,
+}: {
+  loading: Exclude<Loading, { state: "done" }>;
+}) {
+  const { t } = useTranslation();
+  if (loading.state === "missing")
+    return <AppText>This recording was not found.</AppText>;
+  if (loading.state === "broken")
+    return (
+      <AppText style={{ color: c.coral }}>
+        Nothing in this file can be read. You can still export it.
+      </AppText>
+    );
+  return (
+    <Row>
+      <ActivityIndicator color={c.accent} />
+      <AppText localize={false} style={{ flex: 1 }}>
+        {loading.state === "working"
+          ? t("Looking for runs and lifts…")
+          : t("Reading the recording… {{value}}%", {
+              value: Math.round(loading.progress * 100),
+            })}
+      </AppText>
+    </Row>
   );
 }

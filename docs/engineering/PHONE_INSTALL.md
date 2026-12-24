@@ -1,0 +1,131 @@
+# 把 Snowmate 装到 iPhone
+
+写给没用过 Xcode 的人。装好后，App 离开 Mac 和 Wi-Fi 也能打开。
+
+**现在这台 Mac 还没有装 Xcode。** 第 1 步的下载最花时间，建议先做。Xcode 的界面文字可能随版本略有不同；这份指南还没有用真手机走过一遍，遇到不一样的地方请截图告诉 Claude。
+
+## 先知道这三件事
+
+- 免费的 Apple 账号就可以，不用付 99 美元。
+- **免费账号安装的 App 约 7 天后打不开**，要重新安装一次。重装不会删除记录，前提是**不要先删除手机上的 App**。为 1 月 5 日准备的那次安装，请在 1 月 2 日至 4 日之间做，然后用第 7 步的命令查到期时间。
+- 失效后记录仍在手机里。重装就能看到，也可以用数据线在 Mac 的“访达 → 你的 iPhone → 文件 → Snowmate”里直接取出。
+
+## 第 1 步：更新 macOS，安装 Xcode（一次）
+
+1. Xcode 27 需要 macOS 26.6 或更高版本，这台是 26.5.1。点左上角苹果图标 → **系统设置 → 通用 → 软件更新**，安装 **macOS Tahoe 26.7.5**。不需要升级到 macOS 27。Mac 会重启。
+2. 打开 **App Store**，搜索 **Xcode**，点**获取**。
+   - 应该看到：蓝色锤子图标，开发者是 Apple。
+3. 打开 Xcode，同意条款，输入 Mac 密码。它会问要安装哪些平台，勾选 **iOS**，等它装完。
+   - 应该看到：Xcode 的欢迎窗口。
+4. 在终端运行下面两行。第一行会要你输入 Mac 密码，输入时屏幕上没有显示，这是正常的。
+
+```bash
+sudo xcode-select -s /Applications/Xcode.app
+```
+
+```bash
+brew install cocoapods
+```
+
+## 第 2 步：在 Xcode 登录 Apple 账号（一次）
+
+1. Xcode 菜单栏 → **Xcode → Settings… → Accounts**（新版可能叫 **Apple Accounts**）。
+2. 点左下角的 **+** → **Apple Account**，登录你平时用的账号。
+   - 应该看到：账号下面有一行“你的名字 **(Personal Team)**”。
+
+## 第 3 步：准备 iPhone（一次）
+
+1. iPhone 需要 iOS 17 或更高版本。
+2. 用数据线连接 Mac，解锁手机，点**信任**，输入手机密码。
+3. 手机上打开 **设置 → 隐私与安全性 → 开发者模式**，打开它，点**重新启动**。
+   - 找不到这个开关时，先让 Xcode 打开着，并保持手机连接，等一分钟再看。
+4. 重启后解锁，在弹出的提示里点**打开**，输入手机密码。
+
+## 第 4 步：生成工程
+
+在项目文件夹里运行：
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm phone
+```
+
+第一次要几分钟。应该看到“1/3”“2/3”“3/3 完成：com.snowmate.app，Release”，然后 Xcode 自动打开。
+
+如果它停在“✗”开头的一行，照那一行说的做，再运行一次。
+
+## 第 5 步：选择 Team（第一次）
+
+1. Xcode 左侧最上面，点蓝色图标的 **Snowmate**。
+2. 中间 **TARGETS** 下面，点 **Snowmate**。
+3. 上面点 **Signing & Capabilities**。
+4. 确认勾选了 **Automatically manage signing**。
+5. **Team** 选“你的名字 (Personal Team)”。
+   - 应该看到：几秒后红色的错误消失。
+
+以后再运行 `pnpm phone` 会记住你的 Team，不用再选。它只存在这台 Mac 上，不会进入仓库。
+
+**如果显示这个 Bundle Identifier 不可用**（Failed to register bundle identifier），说明名字被别人用了。换成你自己的，只用字母、数字和点：
+
+```bash
+SNOWMATE_BUNDLE_ID=com.你的英文名.snowmate pnpm phone
+```
+
+然后重做这一步。之后会记住这个名字。**选定后不要再换**：换名字等于装了另一个 App，旧记录会留在旧 App 里。
+
+## 第 6 步：安装
+
+1. Xcode 顶部中间，点设备名称，选你的 iPhone（在 **iOS Device** 或你的手机名字下面，不要选带 Simulator 的）。
+2. 点左上角的 **▶**。第一次可能要 10 分钟以上。
+   - Mac 弹出“codesign 想要访问钥匙串”时，输入 Mac 密码，点**始终允许**。
+3. 顶部应该看到 **Build Succeeded**，手机上出现 Snowmate 图标。
+4. 第一次打开时，手机会说“不受信任的开发者”。连上网，到 **设置 → 通用 → VPN 与设备管理**，点你的 Apple 账号，再点**信任**。
+5. 回到主屏幕，自己点图标打开 Snowmate。
+
+## 第 7 步：确认真的离得开 Mac
+
+1. 拔掉数据线。
+2. 打开飞行模式，关掉 Wi-Fi。
+3. 在多任务界面划掉 Snowmate，再点图标打开。
+   - 应该看到：正常打开首页。看到红色错误页或“No script URL”，说明装的不是 Release，请回到第 4 步。
+4. 关掉飞行模式。
+
+5. 在 Mac 上查这次安装能用到什么时候：
+
+```bash
+pnpm phone --expires
+```
+
+首页点“体验演示”进入，底部点**教练**，再点**打开记录页**。安装版没有账号功能，因为测试服务器只在 Mac 上。
+
+## 第 8 步：试录 5 分钟
+
+1. 点**开始记录**。手机会依次问：
+   - 位置：选**使用 App 时允许**，并保持“精确：打开”。
+   - 运动与健身：**好**。
+   - 通知：**允许**。App 用它提醒你记录意外停止了。
+2. 应该看到：绿色的“正在记录”，时间在走，四种传感器都显示“0 秒前”或“1 秒前”。
+3. 锁屏，走 5 分钟。回来按住停止按钮 2 秒，看自检。
+
+接着做[真机测试清单](PHONE_FIELD_TEST.md)。
+
+## 以后重新安装
+
+连上手机，运行 `pnpm phone`，在 Xcode 里选手机，点 ▶，再运行 `pnpm phone --expires` 确认日期。**不要先删除手机上的 App。**
+
+7 天从签名文件生成时算起，不是从安装时算起。`pnpm phone` 会把旧的签名文件移到 `.local/old-profiles`，让 Xcode 重新生成。如果日期仍然没有变晚，请告诉 Claude，不要等到当天。
+
+来源：[Apple：Choosing a Membership](https://developer.apple.com/support/compare-memberships/)、[Apple：Enabling Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)。
+
+## 常见问题
+
+| 看到什么 | 怎么办 |
+|---|---|
+| Developer Mode disabled | 重做第 3 步 |
+| Could not launch… / 不受信任 | 重做第 6 步第 4 点，要联网 |
+| The maximum number of apps… | 免费账号同时能装的 App 数量有限，先删掉手机上其他自己安装的 App |
+| Xcode 说不支持这台手机的 iOS 版本 | 手机的 iOS 比 Xcode 新，在 App Store 更新 Xcode |
+| App 一周后打不开 | 正常，重新安装一次 |

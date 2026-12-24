@@ -1,14 +1,26 @@
 // Prepares the iPhone app for Xcode: a Release build that needs neither this Mac
 // nor Wi-Fi afterwards. `--ci` skips the questions about this computer.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'), app = join(root, 'apps/mobile'), ios = join(app, 'ios');
 const ci = process.argv.includes('--ci');
 const say = (text) => console.log(`\n${text}`);
 const stop = (text) => { console.error(`\n✗ ${text}\n`); process.exit(1); };
 const output = (...command) => { try { return execFileSync(command[0], command.slice(1), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
+// A free Apple account signs for 7 days from the day the profile was made, not from the install.
+const list = (folder) => existsSync(folder) ? readdirSync(folder).map((f) => join(folder, f)) : [];
+const field = (profile, key) => { try { return execFileSync('plutil', ['-extract', key, 'raw', '-'], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'], input: execFileSync('security', ['cms', '-D', '-i', profile], { stdio: ['ignore', 'pipe', 'ignore'] }) }).trim(); } catch { return ''; } };
+if (process.argv.includes('--expires')) {
+ const profiles = list(join(homedir(), 'Library/Developer/Xcode/DerivedData')).filter((f) => basename(f).startsWith('Snowmate-'))
+  .map((f) => join(f, 'Build/Products/Release-iphoneos/Snowmate.app/embedded.mobileprovision')).filter(existsSync).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+ const end = profiles[0] && new Date(field(profiles[0], 'ExpirationDate'));
+ if (!end || Number.isNaN(end.getTime())) stop('没有找到装过的 App。请先完成安装，再运行一次。');
+ say(`最近一次安装的 App 可以用到 ${end.toLocaleString('zh-CN', { dateStyle: 'long', timeStyle: 'short' })}。滑雪那天必须早于这个时间。`);
+ process.exit(0);
+}
 if (process.platform !== 'darwin') stop('只能在 Mac 上安装到 iPhone。');
 if (!output('xcodebuild', '-version')) stop(existsSync('/Applications/Xcode.app')
  ? '还没有选用 Xcode。请先打开一次 Xcode 并等它装完组件，再运行：\n  sudo xcode-select -s /Applications/Xcode.app'
@@ -27,6 +39,14 @@ if (bundle && !/^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z0-9-]+)+$/.test(bundle)) stop('S
 const choice = { ...(bundle && { bundle }), ...((team || saved.team) && { team: process.env.SNOWMATE_TEAM_ID || team || saved.team }) };
 if (!ci) { mkdirSync(join(root, '.local'), { recursive: true }); writeFileSync(memory, JSON.stringify(choice)); }
 
+if (!ci) {
+ // Xcode would use an older profile until its last hour. Set aside, it makes a new one.
+ const aside = join(root, '.local/old-profiles');
+ for (const folder of ['Library/Developer/Xcode/UserData/Provisioning Profiles', 'Library/MobileDevice/Provisioning Profiles'])
+  for (const file of list(join(homedir(), folder)).filter((f) => f.endsWith('.mobileprovision') && field(f, 'Entitlements.application-identifier').endsWith(`.${choice.bundle ?? 'com.snowmate.app'}`))) {
+   mkdirSync(aside, { recursive: true }); renameSync(file, join(aside, basename(file)));
+  }
+}
 const env = { ...process.env, LANG: 'en_US.UTF-8', CI: '1',
  // The test server of this Mac does not exist on the mountain, so the app must not look for it.
  EXPO_NO_DOTENV: '1', EXPO_PUBLIC_SUPABASE_URL: '', EXPO_PUBLIC_SUPABASE_KEY: '', EXPO_NO_TELEMETRY: '1',

@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { analyseDay } from "@snowmate/ride-track";
 import { DEMO_DAY, generateDay } from "../../ride-track/src/synthetic";
-import { analyseRecording } from "../src/index";
+import { analyseRecording, summarise } from "../src/index";
 import { writeSyntheticDay } from "../src/synthetic";
 import { join, read } from "./build";
 const run = (job: string, file: string, limit: string[] = []) =>
@@ -85,4 +85,23 @@ test("a run cut by a dead app becomes two, and nothing joins them", () => {
       );
   }
   assert.ok(day.distanceM < whole.distanceM);
+});
+test("the saved summary is small, broken at gaps and holds no raw data", () => {
+  const recording = recorded([[1500, 1700]]),
+    summary = summarise(recording),
+    text = JSON.stringify(summary);
+  assert.ok(text.length < 1_500_000, `${text.length} bytes`);
+  assert.deepEqual(Object.keys(summary).sort(), [
+    "check",
+    "day",
+    "trace",
+    "version",
+  ]);
+  assert.ok(!("input" in summary.check));
+  assert.ok(summary.trace.length >= 2);
+  assert.ok(summary.trace.flat().length < 3000);
+  for (const piece of summary.trace)
+    assert.ok(piece[0]![0] >= 1700 || piece.at(-1)![0] <= 1500);
+  const heights = summary.trace.flat().map((p) => p[3]!);
+  assert.ok(Math.min(...heights) > 1350 && Math.max(...heights) < 1950);
 });

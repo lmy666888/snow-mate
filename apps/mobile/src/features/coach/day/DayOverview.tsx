@@ -8,7 +8,9 @@ import {
   Mountain,
   Users,
 } from "lucide-react-native";
-import type { RunSegment } from "@snowmate/ride-track";
+import type { TracePoint } from "@snowmate/ride-recording";
+import type { RideDay, RunSegment } from "@snowmate/ride-track";
+import { TrackView } from "../../recording/TrackView";
 import { colors as c } from "../../../theme/tokens";
 import {
   AppButton,
@@ -59,20 +61,58 @@ export function Fact({
     </View>
   );
 }
-export function DayOverview() {
+/** Without a day it shows the generated one. */
+export function DayOverview({
+  day = demoDay,
+  recording,
+}: {
+  day?: RideDay;
+  recording?: { id: string; trace: TracePoint[][] };
+}) {
   const { t, i18n } = useTranslation(),
     [selected, setSelected] = useState<number | null>(null);
-  const day = demoDay,
-    runs = runsOf(day),
+  const runs = runsOf(day),
+    origin = <Origin real={!!recording} />,
     run = runs.find((r) => r.number === selected) ?? null,
     best = bestRun(day),
     toggle = (n: number) => setSelected((s) => (s === n ? null : n));
+  const way = recording && recording.trace.length > 0 && (
+    <>
+      <SectionHeader title="The whole way" />
+      <AppCard>
+        <TrackView
+          pieces={recording.trace}
+          at={null}
+          label={t("Everything recorded, also lifts and walks")}
+        />
+        <AppText variant="label" style={{ color: c.muted }}>
+          Everything recorded, also lifts and walks. Breaks mean the signal was
+          lost. There is no map of this place in the app.
+        </AppText>
+      </AppCard>
+    </>
+  );
+  if (recording && !runs.length)
+    return (
+      <>
+        <AppCard>
+          <Row style={{ justifyContent: "space-between" }}>
+            <AppText variant="title">Your day</AppText>
+            {origin}
+          </Row>
+          <AppText>
+            No runs were found. That is normal for a test without snow.
+          </AppText>
+        </AppCard>
+        {way}
+      </>
+    );
   return (
     <>
       <AppCard>
         <Row style={{ justifyContent: "space-between" }}>
           <AppText variant="title">Your day</AppText>
-          <Badge tone="gold">SIMULATED</Badge>
+          {origin}
         </Row>
         <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
           <Fact value={km(day.distanceM, i18n.language)} label="Riding" />
@@ -81,16 +121,23 @@ export function DayOverview() {
           <Fact value={clock(day.movingS)} label="Time moving" />
         </Row>
         <AppText variant="label" style={{ color: c.muted }}>
-          A generated day on an invented mountain. Lifts are not counted.
+          {recording
+            ? "Worked out on this phone from your recording. The rules were only tried on generated data, so numbers can be wrong. Lifts are not counted."
+            : "A generated day on an invented mountain. Lifts are not counted."}
         </AppText>
         <RideMap
           day={day}
           selected={selected}
           onSelect={toggle}
-          label={t("Map of {{runs}} simulated runs. Best run: {{best}}.", {
-            runs: runs.length,
-            best: best?.number ?? "–",
-          })}
+          label={t(
+            recording
+              ? "Track of {{runs}} recorded runs. Best run: {{best}}."
+              : "Map of {{runs}} simulated runs. Best run: {{best}}.",
+            {
+              runs: runs.length,
+              best: best?.number ?? "–",
+            },
+          )}
         />
         <MapLegend gaps={runs.some((r) => r.gaps.length > 0)} />
         <Row style={{ flexWrap: "wrap" }}>
@@ -105,12 +152,13 @@ export function DayOverview() {
         </Row>
       </AppCard>
       {run ? (
-        <RunDetail run={run} best={run === best} />
+        <RunDetail run={run} best={run === best} recordingId={recording?.id} />
       ) : (
         <AppText style={{ color: c.muted }}>
           Tap a line or a number to look at one run.
         </AppText>
       )}
+      {way}
       <SectionHeader title="Score of each run" />
       <AppCard>
         <Badge tone="gold">DEMO SCORE</Badge>
@@ -187,17 +235,21 @@ export function DayOverview() {
           tired.
         </AppText>
       </AppCard>
-      <AppButton
-        label="Make a community ride card"
-        icon={Users}
-        onPress={() => go("/community/create?ride=day")}
-      />
-      <AppButton
-        label="Make a picture of the day"
-        icon={Picture}
-        variant="secondary"
-        onPress={() => go("/coach/share")}
-      />
+      {!recording && (
+        <>
+          <AppButton
+            label="Make a community ride card"
+            icon={Users}
+            onPress={() => go("/community/create?ride=day")}
+          />
+          <AppButton
+            label="Make a picture of the day"
+            icon={Picture}
+            variant="secondary"
+            onPress={() => go("/coach/share")}
+          />
+        </>
+      )}
       <PrototypeNote>
         Possible falls are guesses from motion and can be wrong or missing.
         Snowmate does not call for help. Tracks stay on this device.
@@ -205,7 +257,21 @@ export function DayOverview() {
     </>
   );
 }
-function RunDetail({ run, best }: { run: RunSegment; best: boolean }) {
+const Origin = ({ real }: { real: boolean }) =>
+  real ? (
+    <Badge tone="green">MY RECORDING</Badge>
+  ) : (
+    <Badge tone="gold">SIMULATED</Badge>
+  );
+function RunDetail({
+  run,
+  best,
+  recordingId,
+}: {
+  run: RunSegment;
+  best: boolean;
+  recordingId?: string;
+}) {
   const { t, i18n } = useTranslation(),
     total = run.endUs - run.startUs;
   return (
@@ -216,7 +282,7 @@ function RunDetail({ run, best }: { run: RunSegment; best: boolean }) {
             {t("Run {{number}}", { number: run.number })}
             {best ? " ★" : ""}
           </AppText>
-          <Badge tone="gold">SIMULATED</Badge>
+          <Origin real={!!recordingId} />
         </Row>
         <Row
           style={{
@@ -312,9 +378,15 @@ function RunDetail({ run, best }: { run: RunSegment; best: boolean }) {
           Speed is only shown. It never adds points.
         </AppText>
         <AppButton
-          label="Fly in: replay in 3D"
+          label={recordingId ? "Replay this run" : "Fly in: replay in 3D"}
           icon={Mountain}
-          onPress={() => go(`/coach/replay?run=${run.number}`)}
+          onPress={() =>
+            go(
+              recordingId
+                ? `/coach/replay?recording=${recordingId}&run=${run.number}`
+                : `/coach/replay?run=${run.number}`,
+            )
+          }
         />
       </AppCard>
     </View>
