@@ -35,3 +35,6 @@
 | ADR-029 | Deleted content under review moves to `private.evidence`; the public row is really deleted | No public query can leak it, and it works for account deletion. Pictures keep their one file and clean-up skips them. |
 | ADR-030 | Suspended emails are kept as HMAC with a key in Supabase Vault, compared in a trigger on `profiles` | Works without the service running. If the key is lost, no profile can be created and old records no longer match. It does not stop a new email. |
 | ADR-031 | Limits on immediate hiding are per account, with an exception for two or more accounts | See `REPORT_LIMITS.md` for the numbers and tradeoffs. |
+| ADR-032 | `packages/ride-track` is pure calculation on the phone; a run is everything between two lifts | Nothing is sent. Runs are found from pressure, distance from smoothed GPS, standing still from motion. The limits were tuned on generated data and need real rides. |
+| ADR-033 | A scorer receives rhythm, balance and flow only | Speed, distance and duration are missing from its type, so neither the demo rules nor a later model can reward them. |
+| ADR-034 | The day overview draws tracks as SVG without map tiles | No request reveals where someone rode. It stays as the fallback when WebGL is missing. |
