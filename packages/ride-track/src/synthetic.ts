@@ -481,6 +481,62 @@ export function generateDay(
     truth,
   };
 }
+/** Heights of the invented mountain on a square grid, from the south-west corner. */
+export interface Terrain {
+  lat: number;
+  lon: number;
+  cellM: number;
+  size: number;
+  heights: number[];
+}
+/** A surface that passes close to every piste, with hills around it. */
+export function generateTerrain(): Terrain {
+  const size = 128,
+    cellM = 50,
+    west = -3100,
+    south = -2300,
+    known: [number, number, number][] = [];
+  for (const route of Object.values(ROUTES)) {
+    const path = piste(route, 0);
+    for (let i = 0; i < path.length; i += 40)
+      known.push([
+        ...path[i]!,
+        route.baseM + route.riseM * (1 - i / (path.length - 1)),
+      ]);
+  }
+  const far = (x: number, y: number) =>
+    1400 +
+    260 * Math.tanh((y - 200) / 1100) +
+    420 * Math.exp(-(((x - 300) / 2400) ** 2) - ((y - 2700) / 1100) ** 2) +
+    70 * Math.sin(x / 420 + y / 900) +
+    55 * Math.sin(y / 370 - x / 1300);
+  const heights: number[] = [];
+  for (let row = 0; row < size; row++)
+    for (let column = 0; column < size; column++) {
+      const x = west + column * cellM,
+        y = south + row * cellM;
+      let sum = 0,
+        weights = 0,
+        nearest = Infinity;
+      for (const [a, b, z] of known) {
+        const d = (a - x) ** 2 + (b - y) ** 2,
+          w = 1 / (d + 70 ** 2) ** 2;
+        sum += w * z;
+        weights += w;
+        nearest = Math.min(nearest, d);
+      }
+      const away = 1 - Math.exp(-nearest / 650 ** 2);
+      heights.push(Math.round((sum / weights) * (1 - away) + far(x, y) * away));
+    }
+  const [lat, lon] = localMap(ORIGIN.lat, ORIGIN.lon).toLatLon(west, south);
+  return {
+    lat: Number(lat.toFixed(6)),
+    lon: Number(lon.toFixed(6)),
+    cellM,
+    size,
+    heights,
+  };
+}
 const limit = (v: number, max: number) => Math.max(-max, Math.min(max, v));
 
 /** Ten runs, about 30 km. */
