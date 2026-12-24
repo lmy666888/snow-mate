@@ -35,6 +35,8 @@ function walk(dir) {
     else if (
       /\.(tsx|ts)$/.test(p) &&
       !p.includes("/i18n/") &&
+      // The map page has no words of its own.
+      !p.includes("/replay/page/") &&
       !p.endsWith("demoRepository.ts")
     )
       visit(p);

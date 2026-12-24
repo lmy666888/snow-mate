@@ -1,7 +1,13 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Award, Circle, Image as Picture, Users } from "lucide-react-native";
+import {
+  Award,
+  Circle,
+  Image as Picture,
+  Mountain,
+  Users,
+} from "lucide-react-native";
 import type { RunSegment } from "@snowmate/ride-track";
 import { colors as c } from "../../../theme/tokens";
 import {
@@ -305,6 +311,11 @@ function RunDetail({ run, best }: { run: RunSegment; best: boolean }) {
         <AppText variant="label" style={{ color: c.muted }}>
           Speed is only shown. It never adds points.
         </AppText>
+        <AppButton
+          label="Fly in: replay in 3D"
+          icon={Mountain}
+          onPress={() => go(`/coach/replay?run=${run.number}`)}
+        />
       </AppCard>
     </View>
   );
