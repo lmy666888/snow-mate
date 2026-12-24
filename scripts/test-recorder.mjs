@@ -66,8 +66,8 @@ try {
   run('bash', '-c', `kill -9 $(xcrun simctl spawn ${device} launchctl list | awk '/${id}/{print $1}')`);
   await wait(12_000);
   sim('launch', device, id, 'finish');
-  for (let i = 0; i < 90 && existsSync(join(data, 'active.json')); i++) await wait(1000);
-  await wait(2000);
+  // The last thing it does. A slow machine needs a while between the file and this line.
+  for (let i = 0; i < 90 && !readFileSync(join(data, 'log.txt'), 'utf8').includes('\nstopped '); i++) await wait(1000);
   const after = await read(), log = readFileSync(join(data, 'log.txt'), 'utf8');
   console.log(log, after.streams, after.interruptions);
   assert.match(log, /resumed ride-\d+-\d+\nstopped none\n$/);
