@@ -365,7 +365,21 @@ test("touch drag, compact navigation, trip/pricing and synthetic coach regressio
       type: "touchMove",
       touchPoints: [{ x, y: 390 }],
     });
-  await expect(page.getByText("PASS", { exact: true })).toBeVisible();
+  const hint = page.getByText("Not this time", { exact: true });
+  await expect
+    .poll(() =>
+      hint.evaluateAll((all) =>
+        Math.max(
+          ...all.map((el) => {
+            let opacity = 1;
+            for (let n: Element | null = el; n; n = n.parentElement)
+              opacity *= Number(getComputedStyle(n).opacity);
+            return opacity;
+          }),
+        ),
+      ),
+    )
+    .toBeGreaterThan(0.9);
   await touch.send("Input.dispatchTouchEvent", {
     type: "touchEnd",
     touchPoints: [],

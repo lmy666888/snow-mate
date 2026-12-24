@@ -6,6 +6,9 @@ Milestones and SemVer are separate identifiers. A published tag is immutable.
 
 ### Added
 
+- M1.3 Social, on a local Supabase only: account mode next to demo mode, riding buddies and opt-in dating, chat after two likes, first-speaker choice, 24-hour in-app reminder, blocking, reports and safety tips. Ages are self-declared and not verified.
+- Recommendations with hard filters, two-sided rule scoring, reasons, 10% exploration and exposure limits. `ml/recommender` compares four baselines on synthetic riders; the numbers say nothing about real people.
+- Animated swipe deck, match moment, list entrance, skeletons and tab transitions, all respecting reduced motion.
 - Hardware Lab V0.1: standalone desktop simulation of a proposed motion pod with recording, replay and export.
 - Lab roll and pitch relative to horizontal, with stationary calibration, `speed-aided` or `inertial-only` mode, and toe/heel edge from session stance.
 - Measured sampling rate, jitter and clock deviation for sensor streams.
@@ -23,6 +26,8 @@ Milestones and SemVer are separate identifiers. A published tag is immutable.
 
 ### Changed
 
+- Rider profiles are readable only after a recommendation or a match, and `record_swipe` needs a recommendation.
+- Demo cards no longer show a distance.
 - Planned hardware is now XIAO nRF52840 Sense and ICM-45686 instead of ESP32-S3 and BMI270.
 - Lab schema 0.2 uses integer `timestampUs`. Lab 0.1 exports are not accepted.
 - `MotionSession` replaces its single-device fields with `nodes` and adds `stance`.

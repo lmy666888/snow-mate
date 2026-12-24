@@ -1,11 +1,11 @@
 # Database schema and authorization
 
-Migrations, applied in filename order: `202611230001_essential_foundation.sql` and `202612220001_motion_real_unverified.sql` in `supabase/migrations`. Eleven essential tables implemented and tested on local PostgreSQL 17. No remote migration applied. Remaining entities below are designs, not existing database objects. All table primary keys are UUIDs; `profiles.id` is also the `auth.users.id` foreign key. Other implemented primary keys default to `gen_random_uuid()`.
+Migrations, applied in filename order, are in `supabase/migrations`: `202611230001_essential_foundation.sql`, `202612220001_motion_real_unverified.sql` and `202612230001_social.sql`. Sixteen tables are tested on plain PostgreSQL 17 and on a local Supabase. No remote migration applied. Remaining entities below are designs, not existing database objects. All table primary keys are UUIDs; `profiles.id` is also the `auth.users.id` foreign key. Other implemented primary keys default to `gen_random_uuid()`.
 
 ## Implemented entities
 | Table | Foreign keys / important fields | Constraints / access |
 |---|---|---|
-| profiles | id → auth.users; display_name, bio, level enum, stance enum, home_region, discovery_enabled | Owner insert/update; authenticated discovery reads only enabled nonblocked riders plus self. Discovery-safe fields only. home_region is coarse text, never coordinates. |
+| profiles | id → auth.users; display_name, bio, level enum, stance enum, home_region → regions, discovery_enabled, photo_path | Owner insert/update of listed columns only. Readable by the owner, by matches, and by riders to whom the server recommended this rider. Never listed freely. Discovery-safe fields only. home_region is coarse text, never coordinates. |
 | user_preferences | user_id → profiles; riding_styles text[], favorite_resorts text[], trip_distance_km, matching_preferences jsonb | Unique user; owner-only CRUD. Favorite resorts are editorial names, not FK IDs; normalize when favorites become a catalog relation. JSON contains preferences only, not authority/roles. |
 | swipe_actions | actor_id / target_id → profiles; action like/pass | Unique ordered pair, nonself; actor-only read; writes only via RPC. |
 | matches | user_a / user_b → profiles | Unique sorted pair (`user_a < user_b`); participant-only unblocked reads, no client writes. |
@@ -16,11 +16,23 @@ Migrations, applied in filename order: `202611230001_essential_foundation.sql` a
 | reports | reporter_id → profiles cascade; target_id → profiles set null; reason | Reporter-only insert/read; moderation queue must use server authority. No client status or admin privilege. |
 | resorts | name, region, country_code, official_url | Unique name/region/country; authenticated read; catalog writes server-only. No seed resort rows in SQL. |
 | motion_sessions | owner_id → profiles; origin enum, protocol_version, started_at, ended_at | Owner-only read/delete; client can insert own synthetic or real_unverified sessions. No client updates, so origin cannot change after insert; real_verified is server-only. The label is the client's claim and is not proof of measurement. Real ingestion reserved for trusted server. |
+| regions | code, name, country_code | Signed-in read; no client writes. The finest location stored. |
+| rider_private | user_id → profiles; birth_date, age_source = self_declared | Owner read and one insert; trigger refuses anyone under 18. No edits. Self-declared, not verified. |
+| dating_profiles | user_id → profiles; gender, seeking, age range, consent_version | Sensitive, owner only. Deleting the row also deletes dating swipes, impressions, matches and chats of both riders. |
+| recommendation_impressions | viewer_id, rider_id → profiles; purpose, slot, reasons | Viewer read; written only by `discovery_deck`. A swipe needs one. |
+| rider_exposure | rider_id → profiles; day, shown | No client access. Counts without viewers, used to limit over-exposure. |
 
 All other implemented FKs cascade on referenced deletion. Reports lose target identity on target deletion. Messages and match graphs cascade with account profile deletion; deletion of the Auth identity requires a future trusted account-deletion workflow rather than a direct client profile delete.
 
-## Matching transaction
-`record_swipe(target uuid, decision text)` requires auth.uid(), valid nonself target, visible discovery target, no block. A transaction-scoped advisory lock hashes the canonical UUID pair, serializing reciprocal swipes. Upsert stores one current swipe per direction. Only two reciprocal likes create a canonical match, a unique conversation, and exactly two unique memberships. Repeated likes are idempotent. A later pass does not delete an existing match; explicit unmatch is a separate future lifecycle operation. Block policies immediately hide existing matches/conversations/messages in both directions even though retained records remain. The RPC is schema groundwork, disconnected from prototype buttons.
+## Social functions
+- `discovery_deck(wanted, batch)` applies the hard filters (block, age, purpose, region, both level ranges, dating fit), scores both directions, combines them with the harmonic mean, and adds 10% exploration, one place for a new rider and a daily exposure limit of 40. Every row carries reasons made only of shared facts.
+- `record_swipe(target, decision, wanted)` needs a recommendation, two adults, an open purpose and no block. All refusals read "Rider unavailable", so callers cannot probe who is blocked or dating. An advisory lock on the pair serializes reciprocal swipes; two likes for the same purpose create one match, one conversation and two memberships.
+- `undo_last_swipe()` removes the last swipe within 10 minutes unless it already matched.
+- `set_first_speaker(match, rider or null)` works for either rider until the first message. The message policy enforces it.
+- `my_matches()` runs with the caller's rights and adds the 24-hour reminder.
+- `clear_recommendation_history()` removes the caller's swipes and impressions; matches stay.
+
+Helpers that take another rider's id live in the `private` schema, which the API does not serve.
 
 ## Index strategy
 Primary and unique constraints provide owner/actor/canonical-pair lookups. Additional indexes cover discovery by level/stance when enabled; incoming likes; matches by user_b; memberships by user_id/conversation_id; message timeline (conversation_id, created_at, id); reverse blocks; reports target; private sessions (owner_id, started_at DESC); catalog country/region. Use cursor pagination for feeds/messages in later integrations; do not add speculative indexes without query plans.
@@ -46,9 +58,9 @@ These definitions specify intended keys and authorization for feature migrations
 | comments | id PK; post_id → posts cascade; author_id → profiles; body, created_at | index post/created_at; author writes within visible posts; block/visibility-aware reads, moderation server-only |
 
 ## RLS and grants
-Every implemented table has RLS enabled. Anonymous role has no table grants. Authenticated gets narrowly listed grants; policies further scope rows. No insert policy or grant exists for matches, conversations or conversation_members. Security definer functions use `search_path=''` and qualified tables; execute is revoked from public/anon and granted to authenticated. Helpers disclose only booleans relative to the current user. No service role credentials are created or included. No realtime publication is enabled yet.
+Every implemented table has RLS enabled. Anonymous role has no table grants. Authenticated gets narrowly listed grants; policies further scope rows. No insert policy or grant exists for matches, conversations or conversation_members. Security definer functions use `search_path=''` and qualified tables; execute is revoked from public/anon and granted to authenticated. Helpers disclose only booleans relative to the current user. No service role credentials are created or included. Realtime publishes inserts and updates of `messages` and `matches`; deletions are left out because Realtime cannot apply row policies to them. Clients cannot set timestamps, since reminders and new-rider places depend on them.
 
-`supabase/tests/bootstrap.sql` is a local-only facsimile of auth.uid()/roles, never an application migration. Actual Supabase JWT/Auth/Storage/Realtime behavior still needs staging verification after approval. Tests cover positive and negative role cases, block safety, provenance promotion denial and matching idempotence; concurrency and rate-limit/load testing remain future work.
+`supabase/tests/bootstrap.sql` is a local-only facsimile of auth.uid()/roles, never an application migration. `pnpm test:db:supabase` repeats the checks on the local Supabase, and `pnpm test:social` covers Auth, Storage and Realtime there. A hosted project is still untested. Tests cover positive and negative role cases, block safety, provenance promotion denial and matching idempotence; concurrency and rate-limit/load testing remain future work.
 
 ## Retention and deletion
 No production retention jobs exist. Proposed defaults for approval: raw sensor chunks 30 days, derived private reports until owner deletion, price observations 90 days subject to licensing, report evidence 90 days subject to legal/moderation requirements. Do not implement these periods silently. Account deletion must revoke sessions, purge private Storage objects and all profile-owned content, then delete auth identity; FK cascades do not delete Storage objects. Export/delete controls and treatment of other participants' messages need explicit product policy before shipping. No real personal data is stored in this Day 1 prototype.

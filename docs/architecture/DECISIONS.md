@@ -22,3 +22,7 @@
 | ADR-016 | Device-local identity and media adapters, no pretend auth/upload | M2.0 owns real Supabase auth. Native document files and Web IndexedDB retain local photos; actual native behavior remains device-test work. |
 | ADR-017 | Pure social rules + deterministic repository + versioned local store | Filters/history/blocks affect actual demo results; seeded reciprocity alone creates demo matches. Replacing data access later cannot turn fixture flags into real authorization. |
 | ADR-018 | Main protection enabled; M1.1 is an unmerged PR | Required checks/review/admin enforcement are API-confirmed. No automatic milestone acceptance, final tag or release. |
+| ADR-019 | M1.3 uses a local Supabase; the app refuses any address outside this computer and its private network | Owner allows no hosted project yet. Demo and account mode are separate stores and only a button switches them. |
+| ADR-020 | Rule scoring inside PostgreSQL, baselines in Python | There are no real users to train on. Generated cases keep both scores equal. |
+| ADR-021 | Reanimated and Gesture Handler for all motion, plus expo-haptics | Both were installed and all are in Expo Go for SDK 58. Lottie and Skia are also available there but nothing here needs them. |
+| ADR-022 | Photos are redrawn as JPEG before upload | Removes GPS and time metadata without a server step. |

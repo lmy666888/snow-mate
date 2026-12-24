@@ -274,9 +274,11 @@ export function PageHeader({
   title,
   subtitle,
   back = false,
+  badge = "DEMO PREVIEW",
   right,
 }: {
   title: string;
+  badge?: string;
   subtitle?: string;
   back?: boolean;
   right?: React.ReactNode;
@@ -294,7 +296,7 @@ export function PageHeader({
                 : router.replace("/(tabs)/discover")
             }
           />
-          <Badge>DEMO PREVIEW</Badge>
+          <Badge>{badge}</Badge>
         </Row>
       )}
       <Row style={{ justifyContent: "space-between" }}>
