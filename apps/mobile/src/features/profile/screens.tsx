@@ -24,6 +24,7 @@ import {
 import { colors as c } from "../../theme/tokens";
 import { usePrototype } from "../../stores/prototype";
 import { useSocial } from "../../stores/social";
+import { useMode } from "../../stores/mode";
 import { useStorageError } from "../../services/storage";
 import { LocalPhotoView } from "../identity/PhotoManager";
 import { images } from "../social/data";
@@ -246,6 +247,7 @@ export function SettingsScreen() {
   const { language, setLanguage, region, discoveryVisible, setVisibility } =
       useSocial(),
     { i18n } = useTranslation(),
+    mode = useMode((s) => s.mode),
     error = useStorageError();
   return (
     <ScreenContainer>
@@ -283,6 +285,13 @@ export function SettingsScreen() {
         />
       </AppCard>
       <AppCard>
+        <InfoRow
+          label="Demo or account"
+          value={mode === "account" ? "Account" : "Demo"}
+          onPress={() => go("/account/sign-in")}
+        />
+      </AppCard>
+      <AppCard>
         <AppText variant="title">Privacy, by design.</AppText>
         <Row>
           <AppText style={{ flex: 1 }}>Enable local demo discovery</AppText>
@@ -302,7 +311,10 @@ export function SettingsScreen() {
         <AppText variant="title">{`Snowmate ${build?.milestone ?? "M1.1"} · ${build?.development ? "Development" : "Demo Release Candidate"}`}</AppText>
         <InfoRow label="Version" value={build?.version ?? "unknown"} />
         <InfoRow label="Git commit" value={build?.sha ?? "unknown"} />
-        <InfoRow label="Backend connection" value="Not connected" />
+        <InfoRow
+          label="Backend connection"
+          value={mode === "account" ? "Local test server" : "Not connected"}
+        />
         <InfoRow label="Motion source" value="Synthetic fixture" />
       </AppCard>
       {error && <AppText accessibilityRole="alert">{error}</AppText>}
@@ -317,7 +329,8 @@ export function SettingsScreen() {
         onPress={() => go("/profile/components")}
       />
       <PrototypeNote>
-        No real authentication, GPS, photo upload or cloud messages in M1.1.
+        Demo mode sends nothing. Account mode uses only a test server on this
+        computer. GPS is never used.
       </PrototypeNote>
     </ScreenContainer>
   );

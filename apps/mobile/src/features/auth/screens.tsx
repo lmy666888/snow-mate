@@ -13,6 +13,7 @@ import {
 } from "../../components/ui";
 import { colors as c } from "../../theme/tokens";
 import { useSocial } from "../../stores/social";
+import { useMode } from "../../stores/mode";
 import { images } from "../social/data";
 export function WelcomeScreen() {
   return (
@@ -77,9 +78,15 @@ export function WelcomeScreen() {
           label="Explore the demo"
           variant="secondary"
           onPress={() => {
+            useMode.getState().setMode("demo");
             useSocial.getState().updateIdentity({ mode: "demo", age: 26 });
             router.replace("/(tabs)/discover");
           }}
+        />
+        <AppButton
+          label="Sign in on the local test server"
+          variant="ghost"
+          onPress={() => go("/account/sign-in")}
         />
         <PrototypeNote>
           DAY 1 DESIGN PREVIEW · no account required

@@ -1,8 +1,11 @@
 \set a '00000000-0000-0000-0000-000000000001'
 \set b '00000000-0000-0000-0000-000000000002'
 \set outsider '00000000-0000-0000-0000-000000000003'
-insert into auth.users values (:'a'),(:'b'),(:'outsider');
+insert into auth.users(id,email) select v.id::uuid, v.id||'@policy.test' from (values (:'a'),(:'b'),(:'outsider')) v(id);
 insert into public.profiles(id,display_name) values(:'a','A'),(:'b','B'),(:'outsider','C');
+-- Adults who were recommended to each other: both are required for a swipe since M1.3.
+insert into public.rider_private(user_id,birth_date) values(:'a','1990-01-01'),(:'b','1991-01-01'),(:'outsider','1992-01-01');
+insert into public.recommendation_impressions(viewer_id,rider_id,purpose,slot,reasons) values(:'a',:'b','buddy','ranked','[]'),(:'b',:'a','buddy','ranked','[]');
 -- Test helpers are in a separate schema and never shipped to Supabase.
 create schema test;
 grant usage on schema test to authenticated,anon;
@@ -69,6 +72,7 @@ select test.ok((select count(*)=0 from public.reports),'reports private to repor
 reset role;
 select test.ok((select count(*)=2 from public.motion_sessions where owner_id=:'a'),'motion sessions survive other users and denied writes');
 select test.ok(not has_table_privilege('authenticated','public.motion_sessions','update') and not has_any_column_privilege('authenticated','public.motion_sessions','update'),'clients have no update privilege on motion sessions');
-select test.ok((select count(*)=11 from pg_tables where schemaname='public' and rowsecurity),'all 11 essential tables have RLS');
+select test.ok((select count(*)>=16 and bool_and(rowsecurity) from pg_tables where schemaname='public'),'every public table has RLS');
+select test.ok(not exists(select 1 from pg_tables where schemaname='public' and (has_table_privilege('anon',schemaname||'.'||tablename,'select') or has_table_privilege('anon',schemaname||'.'||tablename,'insert') or has_table_privilege('anon',schemaname||'.'||tablename,'update') or has_table_privilege('anon',schemaname||'.'||tablename,'delete'))),'anonymous role has no table privileges');
 select test.ok(not exists(select 1 from information_schema.columns where table_schema='public' and table_name='profiles' and column_name in ('role','is_admin','email','latitude','longitude')),'no sensitive profile or admin fields');
 select 'All local PostgreSQL policy checks passed.' as result;

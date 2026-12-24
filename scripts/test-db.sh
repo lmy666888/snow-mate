@@ -22,4 +22,4 @@ for migration in supabase/migrations/*.sql; do
  echo "Applying $migration"
  psql -X -h 127.0.0.1 -p "$PORT" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f "$migration" >> "$ROOT/.local/db-migration.log"
 done
-psql -X -h 127.0.0.1 -p "$PORT" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f supabase/tests/policies.sql
+psql -X -h 127.0.0.1 -p "$PORT" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f supabase/tests/policies.sql -f supabase/tests/social.sql -f supabase/tests/community.sql

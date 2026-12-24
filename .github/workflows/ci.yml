@@ -29,6 +29,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      - run: pnpm moderation:typecheck
+      - run: pnpm moderation:test
       - run: pnpm motion-log:typecheck
       - run: pnpm motion-log:test
       - run: pnpm sim:typecheck
@@ -134,6 +136,23 @@ jobs:
           python -m ride_ml.synthetic --out "$RUNNER_TEMP/rides"
           python -m ride_ml "$RUNNER_TEMP/rides/synthetic.training.json" --logs "$RUNNER_TEMP/rides" --out "$RUNNER_TEMP/report"
           grep "仅验证流程，不代表真实准确率" "$RUNNER_TEMP/report/report.md"
+  social:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # A disposable Supabase inside this runner. No hosted project is involved.
+      - run: pnpm backend:start
+      - run: pnpm test:db:supabase
+      - run: node scripts/build-metadata.mjs
+      - run: pnpm test:social
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -160,4 +179,4 @@ jobs:
             echo "Applying $migration"
             psql -X -v ON_ERROR_STOP=1 -f "$migration"
           done
-          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/policies.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/policies.sql -f supabase/tests/social.sql -f supabase/tests/community.sql

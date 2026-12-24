@@ -22,3 +22,16 @@
 | ADR-016 | Device-local identity and media adapters, no pretend auth/upload | M2.0 owns real Supabase auth. Native document files and Web IndexedDB retain local photos; actual native behavior remains device-test work. |
 | ADR-017 | Pure social rules + deterministic repository + versioned local store | Filters/history/blocks affect actual demo results; seeded reciprocity alone creates demo matches. Replacing data access later cannot turn fixture flags into real authorization. |
 | ADR-018 | Main protection enabled; M1.1 is an unmerged PR | Required checks/review/admin enforcement are API-confirmed. No automatic milestone acceptance, final tag or release. |
+| ADR-019 | M1.3 uses a local Supabase; the app refuses any address outside this computer and its private network | Owner allows no hosted project yet. Demo and account mode are separate stores and only a button switches them. |
+| ADR-020 | Rule scoring inside PostgreSQL, baselines in Python | There are no real users to train on. Generated cases keep both scores equal. |
+| ADR-021 | Reanimated and Gesture Handler for all motion, plus expo-haptics | Both were installed and all are in Expo Go for SDK 58. Lottie and Skia are also available there but nothing here needs them. |
+| ADR-022 | Photos are redrawn as JPEG before upload | Removes GPS and time metadata without a server step. |
+| ADR-023 | A post is published only by the check service or an administrator; every failure or timeout goes to a person | A stopped service delays posts instead of letting them through. |
+| ADR-024 | `Classifier` is an interface with local phrase rules; every picture needs a person | No paid service yet. The rules miss most real abuse and no accuracy is claimed. |
+| ADR-025 | The audit log is append-only and hash-chained, and stores random ids and results only | It can outlive an account without its content. A database owner could still rewrite the whole chain, since no copy is kept elsewhere. |
+| ADR-026 | An appeal needs an administrator other than the one who decided | Two administrators are the minimum for operation. |
+| ADR-027 | The review console is a separate page served on 127.0.0.1 only | Keeps administration out of the app. Rights come from the database, never from the page. |
+| ADR-028 | `react-native-view-shot` and `expo-sharing` for share pictures, `html2canvas-pro` on the web, `jpeg-js` in the service | All MIT or BSD-3. `jpeg-js` is plain JavaScript and runs in a worker with limits. |
+| ADR-029 | Deleted content under review moves to `private.evidence`; the public row is really deleted | No public query can leak it, and it works for account deletion. Pictures keep their one file and clean-up skips them. |
+| ADR-030 | Suspended emails are kept as HMAC with a key in Supabase Vault, compared in a trigger on `profiles` | Works without the service running. If the key is lost, no profile can be created and old records no longer match. It does not stop a new email. |
+| ADR-031 | Limits on immediate hiding are per account, with an exception for two or more accounts | See `REPORT_LIMITS.md` for the numbers and tradeoffs. |
