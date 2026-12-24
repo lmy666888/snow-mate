@@ -14,6 +14,8 @@ Milestones and SemVer are separate identifiers. A published tag is immutable.
 - Draft compliance documents in `docs/compliance`, all awaiting review by a lawyer.
 - Recommendations with hard filters, two-sided rule scoring, reasons, 10% exploration and exposure limits. `ml/recommender` compares four baselines on synthetic riders; the numbers say nothing about real people.
 - Animated swipe deck, match moment, list entrance, skeletons and tab transitions, all respecting reduced motion.
+- M1.4 Ride Map, part 1, on generated data only: `packages/ride-track` turns phone GPS, pressure and motion into runs, lifts, distance, descent, moves and possible falls. Lost signal is marked, never filled in.
+- Coach shows the whole day: a map colored by demo score, details of each run, a score curve, practice and small achievements that never reward speed or long days. One press makes a community ride card, and a picture leaves the map out unless asked.
 - Hardware Lab V0.1: standalone desktop simulation of a proposed motion pod with recording, replay and export.
 - Lab roll and pitch relative to horizontal, with stationary calibration, `speed-aided` or `inertial-only` mode, and toe/heel edge from session stance.
 - Measured sampling rate, jitter and clock deviation for sensor streams.

@@ -2,8 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { Image, Platform, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import * as Sharing from "expo-sharing";
-import { captureRef } from "react-native-view-shot";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Ellipsis, ImagePlus, X } from "lucide-react-native";
@@ -25,6 +23,8 @@ import {
 } from "../../components/ui";
 import { Enter, Skeleton } from "../../components/motion/Enter";
 import { colors as c } from "../../theme/tokens";
+import { savePicture } from "../../services/picture";
+import { dayRideCard, demoDay } from "../coach/day/model";
 import { live } from "../matching/hooks";
 import {
   ACCOUNT_BADGE,
@@ -82,9 +82,10 @@ interface Picked {
   position?: number;
 }
 export function AccountComposeScreen() {
-  const { id, circle } = useLocalSearchParams<{
+  const { id, circle, ride } = useLocalSearchParams<{
     id?: string;
     circle?: string;
+    ride?: string;
   }>();
   return (
     <AccountGate title="Write a post">
@@ -97,6 +98,7 @@ export function AccountComposeScreen() {
             start={{
               ...EMPTY,
               circle: circle && circle in CIRCLES ? circle : null,
+              ride_card: ride === "day" ? dayRideCard(demoDay) : null,
             }}
           />
         )
@@ -274,7 +276,9 @@ function Compose({
         <Toggle
           label="Attach a ride result"
           value={!!draft.ride_card}
-          onChange={(on) => set({ ride_card: on ? SAMPLE_RIDE : null })}
+          onChange={(on) =>
+            set({ ride_card: on ? (start.ride_card ?? SAMPLE_RIDE) : null })
+          }
         />
         {draft.ride_card && <RideCardView ride={draft.ride_card} />}
         <AppText variant="label" style={{ color: c.muted }}>
@@ -680,23 +684,7 @@ function ShareCard({ post }: { post: Post }) {
       <AppButton
         label={Platform.OS === "web" ? "Save picture" : "Share picture"}
         disabled={busy}
-        onPress={() =>
-          void run(async () => {
-            if (Platform.OS === "web") {
-              const link = document.createElement("a");
-              link.href = await captureRef(card, {
-                format: "png",
-                result: "data-uri",
-              });
-              link.download = "snowmate.png";
-              link.click();
-            } else
-              await Sharing.shareAsync(
-                await captureRef(card, { format: "png", result: "tmpfile" }),
-                { mimeType: "image/png" },
-              );
-          })
-        }
+        onPress={() => void run(() => savePicture(card))}
       />
       {!!error && <Problem error={error} />}
     </>

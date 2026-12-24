@@ -69,6 +69,9 @@ importers:
       '@react-native-async-storage/async-storage':
         specifier: ^2.2.0
         version: 2.2.0(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))
+      '@snowmate/ride-track':
+        specifier: workspace:*
+        version: link:../../packages/ride-track
       '@snowmate/sensor-protocol':
         specifier: workspace:*
         version: link:../../packages/sensor-protocol
@@ -190,6 +193,16 @@ importers:
         version: 5.9.3
 
   packages/ride-dataset:
+    dependencies:
+      '@snowmate/sensor-protocol':
+        specifier: workspace:*
+        version: link:../sensor-protocol
+    devDependencies:
+      typescript:
+        specifier: ~5.9.2
+        version: 5.9.3
+
+  packages/ride-track:
     dependencies:
       '@snowmate/sensor-protocol':
         specifier: workspace:*

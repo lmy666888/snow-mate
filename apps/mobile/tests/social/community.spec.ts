@@ -668,3 +668,41 @@ test("one account cannot hide many posts, and reviewers see the burst", async ({
   await expect(m.getByText(bo.name, { exact: true })).toHaveCount(0);
   await m.context().close();
 });
+test("the card of the day reaches the database with its five numbers only", async ({
+  browser,
+}) => {
+  const ada = await createMember("Ada"),
+    a = await openApp(browser, ada);
+  await a.getByRole("tab", { name: "Coach", exact: true }).click();
+  await button(a, "Make a community ride card").click();
+  await expect(
+    a.getByRole("switch", { name: "Attach a ride result" }),
+  ).toBeChecked();
+  await expect(
+    a.getByLabel(/^Ride result\. SIMULATED\. 10 runs/),
+  ).toBeVisible();
+  await button(a, "Send for its check").click();
+  await expect
+    .poll(
+      async () =>
+        (
+          await admin()
+            .from("posts")
+            .select("ride_card,body,resort_id")
+            .eq("author_id", ada.id)
+        ).data,
+    )
+    .toEqual([
+      {
+        ride_card: {
+          source: "simulated",
+          runs: 10,
+          minutes: expect.any(Number),
+          vertical_m: expect.any(Number),
+          top_speed_kmh: expect.any(Number),
+        },
+        body: "",
+        resort_id: null,
+      },
+    ]);
+});

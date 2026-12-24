@@ -28,6 +28,7 @@ import {
   go,
 } from "../../components/ui";
 import { colors as c } from "../../theme/tokens";
+import { DayOverview } from "./day/DayOverview";
 export function CoachScreen() {
   return (
     <ScreenContainer>
@@ -35,6 +36,7 @@ export function CoachScreen() {
         title="Find your flow."
         subtitle="Understand the motion. Enjoy the ride."
       />
+      <DayOverview />
       <AppCard style={{ backgroundColor: c.raised, gap: 20 }}>
         <Row style={{ justifyContent: "space-between" }}>
           <ViewIcon />
@@ -98,8 +100,8 @@ export function CoachScreen() {
         onPress={() => go("/coach/history")}
       />
       <PrototypeNote>
-        AI coaching is not connected or validated. No technique score,
-        diagnosis, or safety claim is produced.
+        AI coaching is not connected or validated. The demo score is a
+        placeholder. No diagnosis or safety claim is produced.
       </PrototypeNote>
     </ScreenContainer>
   );
