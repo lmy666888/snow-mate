@@ -1,6 +1,6 @@
 # Database schema and authorization
 
-Migrations, applied in filename order, are in `supabase/migrations`: `202611230001_essential_foundation.sql`, `202612220001_motion_real_unverified.sql` and `202612230001_social.sql`. Sixteen tables are tested on plain PostgreSQL 17 and on a local Supabase. No remote migration applied. Remaining entities below are designs, not existing database objects. All table primary keys are UUIDs; `profiles.id` is also the `auth.users.id` foreign key. Other implemented primary keys default to `gen_random_uuid()`.
+Migrations, applied in filename order, are in `supabase/migrations`: `202611230001_essential_foundation.sql`, `202612220001_motion_real_unverified.sql`, `202612230001_social.sql` and `202612230002_community.sql`. All tables are tested on plain PostgreSQL 17 and on a local Supabase. No remote migration applied. Remaining entities below are designs, not existing database objects. All table primary keys are UUIDs; `profiles.id` is also the `auth.users.id` foreign key. Other implemented primary keys default to `gen_random_uuid()`.
 
 ## Implemented entities
 | Table | Foreign keys / important fields | Constraints / access |
@@ -34,6 +34,11 @@ All other implemented FKs cascade on referenced deletion. Reports lose target id
 
 Helpers that take another rider's id live in the `private` schema, which the API does not serve.
 
+## Community and moderation
+Public tables, all with RLS: `circles`, `circle_members`, `posts`, `post_media`, `comments`, `post_likes`, `post_saves`, `hidden_posts`, `follows`, `appeals`, `notices`. `reports` now covers posts, comments, riders and messages. Checks, cases, internal notes, administrators, suspensions, file clean-up and the audit log live in the `private` schema, which the API does not expose.
+
+A post moves from `draft` to `checking`, then to `published`, `limited`, `review` or `removed`. Riders can only submit. `claim_checks` and `finish_check` belong to the service role; `admin_*` functions check `private.admins`. Three failed attempts, or ten minutes without a service, send a post to `review`. `community_feed` applies blocks, suspensions and hidden posts. `delete_my_account` removes rows at once and queues files and the sign-in for the service.
+
 ## Index strategy
 Primary and unique constraints provide owner/actor/canonical-pair lookups. Additional indexes cover discovery by level/stance when enabled; incoming likes; matches by user_b; memberships by user_id/conversation_id; message timeline (conversation_id, created_at, id); reverse blocks; reports target; private sessions (owner_id, started_at DESC); catalog country/region. Use cursor pagination for feeds/messages in later integrations; do not add speculative indexes without query plans.
 
@@ -63,4 +68,4 @@ Every implemented table has RLS enabled. Anonymous role has no table grants. Aut
 `supabase/tests/bootstrap.sql` is a local-only facsimile of auth.uid()/roles, never an application migration. `pnpm test:db:supabase` repeats the checks on the local Supabase, and `pnpm test:social` covers Auth, Storage and Realtime there. A hosted project is still untested. Tests cover positive and negative role cases, block safety, provenance promotion denial and matching idempotence; concurrency and rate-limit/load testing remain future work.
 
 ## Retention and deletion
-No production retention jobs exist. Proposed defaults for approval: raw sensor chunks 30 days, derived private reports until owner deletion, price observations 90 days subject to licensing, report evidence 90 days subject to legal/moderation requirements. Do not implement these periods silently. Account deletion must revoke sessions, purge private Storage objects and all profile-owned content, then delete auth identity; FK cascades do not delete Storage objects. Export/delete controls and treatment of other participants' messages need explicit product policy before shipping. No real personal data is stored in this Day 1 prototype.
+No production retention jobs exist. Proposed defaults for approval: raw sensor chunks 30 days, derived private reports until owner deletion, price observations 90 days subject to licensing, report evidence 90 days subject to legal/moderation requirements. Do not implement these periods silently. Account deletion and export exist since `202612230002_community.sql`; what stays afterwards is listed in `docs/compliance/data-inventory.md`. A match and its messages go when either rider deletes the account. Legal hold does not exist. No real personal data is stored in this Day 1 prototype.

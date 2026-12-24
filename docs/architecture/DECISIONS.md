@@ -26,3 +26,9 @@
 | ADR-020 | Rule scoring inside PostgreSQL, baselines in Python | There are no real users to train on. Generated cases keep both scores equal. |
 | ADR-021 | Reanimated and Gesture Handler for all motion, plus expo-haptics | Both were installed and all are in Expo Go for SDK 58. Lottie and Skia are also available there but nothing here needs them. |
 | ADR-022 | Photos are redrawn as JPEG before upload | Removes GPS and time metadata without a server step. |
+| ADR-023 | A post is published only by the check service or an administrator; every failure or timeout goes to a person | A stopped service delays posts instead of letting them through. |
+| ADR-024 | `Classifier` is an interface with local phrase rules; every picture needs a person | No paid service yet. The rules miss most real abuse and no accuracy is claimed. |
+| ADR-025 | The audit log is append-only and hash-chained, and stores random ids and results only | It can outlive an account without its content. A database owner could still rewrite the whole chain, since no copy is kept elsewhere. |
+| ADR-026 | An appeal needs an administrator other than the one who decided | Two administrators are the minimum for operation. |
+| ADR-027 | The review console is a separate page served on 127.0.0.1 only | Keeps administration out of the app. Rights come from the database, never from the page. |
+| ADR-028 | `react-native-view-shot` and `expo-sharing` for share pictures, `html2canvas-pro` on the web, `jpeg-js` in the service | All MIT or BSD-3. `jpeg-js` is plain JavaScript and runs in a worker with limits. |
