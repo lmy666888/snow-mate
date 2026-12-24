@@ -26,7 +26,6 @@ test("mutual like, match, chat, then a block hides both riders", async ({
   await saveProfile(ada);
   await saveProfile(bo);
   // One like is not a match.
-  await button(ada.page, "Look again").click();
   await find(ada.page, "Bo");
   await expect(
     ada.page.getByText("You both ride Stowe Mountain"),

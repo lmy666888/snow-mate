@@ -3,8 +3,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { backend } from "../../backend/client";
 import { useSession } from "../../stores/mode";
 import { loadAccount, loadMatches } from "./api";
+import { isOffline } from "./model";
 // "always": a request without a network must fail visibly instead of waiting in silence.
-export const live = { networkMode: "always", staleTime: 0 } as const;
+export const live = {
+  networkMode: "always",
+  staleTime: 0,
+  // One quick second try for a short break. A refusal is shown at once.
+  retry: (failures: number, error: unknown) => failures < 1 && isOffline(error),
+  retryDelay: 700,
+} as const;
 export const useUserId = () => useSession((s) => s.userId) ?? "";
 export function useAccount() {
   const userId = useUserId();

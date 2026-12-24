@@ -39,8 +39,9 @@ import {
   RESORTS,
   STYLES,
   TIMES,
-  birthDateProblem,
   nextDays,
+  profileProblems,
+  readBirthDate,
 } from "./model";
 import { SafetyTips } from "./MatchScreens";
 import {
@@ -274,7 +275,7 @@ function ProfileRefused() {
   );
 }
 function Setup({ account, userId }: { account: Account; userId: string }) {
-  const { i18n } = useTranslation(),
+  const { t, i18n } = useTranslation(),
     client = useQueryClient(),
     { error, busy, run } = useProblem(),
     old = account.profile,
@@ -294,7 +295,8 @@ function Setup({ account, userId }: { account: Account; userId: string }) {
       (prefs?.available_days ?? []).filter((d) => days.includes(d)),
     );
   const country = region.slice(0, 2),
-    problem = birthDateProblem(birth);
+    day = readBirthDate(birth),
+    problems = profileProblems({ name, bio, birth });
   const inCountry = (code: string) =>
     Object.fromEntries(
       Object.entries(REGIONS).filter(([key]) => key.startsWith(code)),
@@ -318,7 +320,7 @@ function Setup({ account, userId }: { account: Account; userId: string }) {
           active_times: times,
           available_days: free,
         },
-        birth,
+        day,
       );
       await client.invalidateQueries({ queryKey: ["account"] });
       await client.resetQueries({ queryKey: ["deck"] });
@@ -358,11 +360,9 @@ function Setup({ account, userId }: { account: Account; userId: string }) {
             placeholder="1998-01-31"
           />
         )}
-        {birth.length >= 10 && !account.birthDate && problem && (
-          <AppText accessibilityRole="alert">
-            {problem === "minor"
-              ? "Meeting riders is for people aged 18 or older."
-              : "Enter a real date, such as 1998-01-31."}
+        {!account.birthDate && day !== birth.trim() && (
+          <AppText localize={false}>
+            {t("Read as {{date}}", { date: day })}
           </AppText>
         )}
         <AppText variant="caption" style={{ color: c.muted }}>
@@ -454,9 +454,19 @@ function Setup({ account, userId }: { account: Account; userId: string }) {
       ) : (
         !!error && <Problem error={error} />
       )}
+      {problems.length > 0 && (
+        <AppCard>
+          <AppText style={{ fontWeight: "600" }}>To save your profile:</AppText>
+          {problems.map((problem) => (
+            <AppText key={problem} accessibilityRole="alert">
+              {problem}
+            </AppText>
+          ))}
+        </AppCard>
+      )}
       <AppButton
         label="Save profile"
-        disabled={busy || !name.trim() || name.length > 60 || !!problem}
+        disabled={busy || problems.length > 0}
         onPress={save}
       />
       {old && (

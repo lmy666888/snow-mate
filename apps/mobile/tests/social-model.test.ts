@@ -7,6 +7,8 @@ import {
   birthDateProblem,
   isOffline,
   nextDays,
+  profileProblems,
+  readBirthDate,
   reasonText,
 } from "../src/features/matching/model";
 import { en, zh } from "../src/i18n/resources";
@@ -47,6 +49,36 @@ test("birth dates: 18 today is accepted, tomorrow is not, impossible days are re
   assert.equal(birthDateProblem("2008-12-24", today), "minor");
   for (const bad of ["2001-02-30", "2001-2-3", "1900-01-01", ""])
     assert.equal(birthDateProblem(bad, today), "invalid", bad);
+});
+test("year-first dates are read in the usual ways of writing them", () => {
+  for (const text of ["1996-05-04", "1996-5-4", " 1996/05/04 ", "19960504"])
+    assert.equal(readBirthDate(text), "1996-05-04", text);
+  // Day or month first is ambiguous, so it is never guessed.
+  for (const text of ["5/4/1996", "1996-5", "199654", ""])
+    assert.equal(readBirthDate(text), text);
+});
+test("a profile that cannot be saved always says why, in both languages", () => {
+  const today = new Date(2026, 11, 24),
+    good = { name: "Ada", bio: "", birth: "1996-5-4" },
+    why = (patch: Partial<typeof good>) =>
+      profileProblems({ ...good, ...patch }, today);
+  assert.deepEqual(why({}), []);
+  assert.deepEqual(why({ name: "🏂".repeat(60) }), []);
+  for (const patch of [
+    { name: "" },
+    { name: "   " },
+    { name: "x".repeat(61) },
+    { birth: "" },
+    { birth: "1996-02-30" },
+    { birth: "5/4/1996" },
+    { birth: "2010-01-01" },
+    { bio: "x".repeat(501) },
+  ]) {
+    const [reason, ...more] = why(patch);
+    assert.ok(reason && !more.length, JSON.stringify(patch));
+    assert.ok(reason in en && reason in zh, reason);
+  }
+  assert.equal(why({ name: "", birth: "" }).length, 2);
 });
 test("days follow the local calendar", () => {
   assert.deepEqual(nextDays(3, new Date(2026, 11, 31, 23, 30)), [

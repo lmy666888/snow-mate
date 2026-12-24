@@ -11,10 +11,12 @@ import {
   canAppeal,
   helpLine,
   noticeText,
+  openSuspension,
   postReason,
   shareText,
   type Notice,
 } from "../src/features/community/model";
+import { inOrder } from "../src/features/community/inOrder";
 import { en, zh } from "../src/i18n/resources";
 const sql = readFileSync(
   "supabase/migrations/202612230002_community.sql",
@@ -111,4 +113,39 @@ test("every label and reason is translated", () => {
     postReason({ code }, text);
   postReason({ code: "circle", value: "park" }, text);
   postReason({ code: "resort", value: "Yabuli" }, text);
+});
+test("a suspension ends only with an appeal about the same thing", () => {
+  const at = (created_at: string, patch: Partial<Notice>) =>
+      notice({ kind: "post", subject_id: "p1", created_at, ...patch }),
+    suspended = at("2026-12-01", { type: "decision", decision: "suspend" }),
+    appeal = (patch: Partial<Notice>) =>
+      at("2026-12-02", { type: "appeal_result", decision: "keep", ...patch });
+  assert.equal(openSuspension([]), null);
+  assert.equal(openSuspension([at("2026-12-01", { decision: "limit" })]), null);
+  assert.equal(openSuspension([suspended]), suspended);
+  assert.equal(openSuspension([appeal({}), suspended]), null);
+  for (const other of [{ subject_id: "p2" }, { decision: "suspend" }])
+    assert.equal(openSuspension([appeal(other), suspended]), suspended);
+  const again = { ...suspended, created_at: "2026-12-03" };
+  assert.equal(openSuspension([again, appeal({}), suspended]), again);
+});
+test("quick taps run one after another, also after a failure", async () => {
+  const log: string[] = [];
+  const slow = (name: string, ms: number, fail = false) =>
+    inOrder("post", async () => {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      log.push(name);
+      if (fail) throw new Error(name);
+      return name;
+    });
+  const all = await Promise.allSettled([
+    slow("like", 30, true),
+    slow("unlike", 1),
+    inOrder("other", async () => log.push("other post")),
+  ]);
+  assert.deepEqual(log, ["other post", "like", "unlike"]);
+  assert.deepEqual(
+    all.map((r) => r.status),
+    ["rejected", "fulfilled", "fulfilled"],
+  );
 });

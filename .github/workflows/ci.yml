@@ -49,6 +49,7 @@ jobs:
       - run: pnpm test:ui
       - run: pnpm lab:test:ui
       - run: pnpm build
+      - run: pnpm test:build
       - run: pnpm build:ios
   firmware:
     runs-on: ubuntu-latest
