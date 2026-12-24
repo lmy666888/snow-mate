@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { expect, type Browser, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
@@ -14,7 +14,11 @@ function localBackend() {
   );
   if (new URL(status.API_URL).hostname !== "127.0.0.1")
     throw new Error("These tests only run against the local Supabase");
-  return status as { API_URL: string; SECRET_KEY: string };
+  return status as {
+    API_URL: string;
+    SECRET_KEY: string;
+    PUBLISHABLE_KEY: string;
+  };
 }
 /** Server rights, for cleaning up test accounts and moving time. Never part of the app. */
 export function admin() {
@@ -109,4 +113,89 @@ export async function find(page: Page, name: string) {
   }
   await expect(card).toBeVisible();
   return card;
+}
+
+export interface Member {
+  name: string;
+  id: string;
+  email: string;
+  password: string;
+}
+/** An account with a complete profile, made with server rights to keep the tests short. */
+export async function createMember(name: string): Promise<Member> {
+  const db = admin(),
+    email = `${name.toLowerCase()}-${randomBytes(4).toString("hex")}${DOMAIN}`,
+    password = randomBytes(12).toString("hex");
+  const { data, error } = await db.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
+  if (error) throw error;
+  const id = data.user.id;
+  for (const { error: failed } of [
+    await db
+      .from("profiles")
+      .insert({ id, display_name: name, home_region: "US-VT" }),
+    await db
+      .from("rider_private")
+      .insert({ user_id: id, birth_date: "1994-03-02" }),
+  ])
+    if (failed) throw failed;
+  return { name, id, email, password };
+}
+/** A plain client with a rider's own rights, to try what the app never offers. */
+export async function clientFor(member: Member) {
+  const { API_URL, PUBLISHABLE_KEY } = localBackend(),
+    client = createClient(API_URL, PUBLISHABLE_KEY, {
+      auth: { persistSession: false },
+    });
+  const { error } = await client.auth.signInWithPassword(member);
+  if (error) throw error;
+  return client;
+}
+export async function openApp(
+  browser: Browser,
+  member: Member,
+  options: { motion?: boolean } = {},
+) {
+  const context = await browser.newContext({
+      reducedMotion: options.motion ? "no-preference" : "reduce",
+    }),
+    page = await context.newPage();
+  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("console", (message) => {
+    if (message.text().includes("Unexpected text node"))
+      problems.push(message.text());
+  });
+  await page.goto("/account/sign-in");
+  await page.getByLabel("Email", { exact: true }).fill(member.email);
+  await page.getByLabel("Password", { exact: true }).fill(member.password);
+  await button(page, "Sign in").click();
+  await expect(page.getByRole("tab", { name: "Community" })).toBeVisible();
+  await page.getByRole("tab", { name: "Community" }).click();
+  await expect(button(page, "Write a post").first()).toBeVisible();
+  open.push({ name: member.name, page, email: member.email });
+  return page;
+}
+let service: ChildProcess | null = null;
+export async function startModeration() {
+  const child = spawn(
+    "pnpm",
+    ["-s", "exec", "tsx", "services/moderator/src/main.ts"],
+    {
+      stdio: ["ignore", "pipe", "inherit"],
+      detached: true,
+    },
+  );
+  service = child;
+  await new Promise<void>((resolve, reject) => {
+    child.stdout.once("data", () => resolve());
+    child.once("exit", () => reject(new Error("Moderation service stopped")));
+  });
+}
+export function stopModeration() {
+  // The whole group: pnpm starts the service as its own child.
+  if (service?.pid) process.kill(-service.pid, "SIGTERM");
+  service = null;
 }
