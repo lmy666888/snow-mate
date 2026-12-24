@@ -10,6 +10,7 @@ try { bundle = readFileSync(join(app, 'main.jsbundle')); } catch { /* reported b
 expect(bundle.length > 1e6, 'the JavaScript is packed into the app');
 expect(!bundle.includes('127.0.0.1:54321'), 'the app does not look for the test server of this Mac');
 expect(plist.UIBackgroundModes?.includes('location'), 'location may run in the background');
+expect(plist.UIApplicationSceneManifest?.UISceneConfigurations?.UIWindowSceneSessionRoleApplication?.[0]?.UISceneDelegateClassName, 'it opens on iOS 27, which needs a scene delegate');
 expect(plist.NSLocationWhenInUseUsageDescription && plist.NSMotionUsageDescription, 'both questions are explained');
 expect(plist.UIFileSharingEnabled === true, 'recordings can be fetched with the Finder');
 expect(readdirSync(app).includes('zh-Hans.lproj'), 'the questions exist in Chinese');

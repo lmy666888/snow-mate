@@ -1,8 +1,8 @@
 // Runs the real recorder in the iOS Simulator: record, kill, start again, stop, read.
-// `--app <Snowmate.app>` also opens the finished app without a development server.
+// `--app <Snowmate.app> <picture>` opens the finished app instead, without a development server.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -14,7 +14,8 @@ const folder = mkdtempSync(join(tmpdir(), 'snowmate-recorder-')), app = join(fol
 mkdirSync(app);
 writeFileSync(join(app, 'Info.plist'), JSON.stringify({
  CFBundleIdentifier: id, CFBundleExecutable: 'Host', CFBundleName: 'Host', CFBundlePackageType: 'APPL', CFBundleVersion: '1', CFBundleShortVersionString: '1',
- LSRequiresIPhoneOS: true, UILaunchScreen: {}, UIBackgroundModes: ['location'],
+ LSRequiresIPhoneOS: true,
+ UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false, UISceneConfigurations: { UIWindowSceneSessionRoleApplication: [{ UISceneConfigurationName: 'Main', UISceneDelegateClassName: 'HostScene' }] } }, UILaunchScreen: {}, UIBackgroundModes: ['location'],
  NSLocationWhenInUseUsageDescription: 'Test', NSMotionUsageDescription: 'Test',
 }));
 run('plutil', '-convert', 'xml1', join(app, 'Info.plist'));
@@ -24,43 +25,11 @@ run('xcrun', '--sdk', 'iphonesimulator', 'swiftc', '-swift-version', '5', '-targ
 run('codesign', '--force', '--sign', '-', app);
 const { devicetypes, runtimes } = JSON.parse(sim('list', '--json'));
 const runtime = runtimes.filter((r) => r.isAvailable && r.platform === 'iOS').at(-1);
-const type = runtime.supportedDeviceTypes.findLast((d) => d.productFamily === 'iPhone') ?? devicetypes.at(-1);
+const type = runtime.supportedDeviceTypes.findLast((d) => /^iPhone \d+/.test(d.name)) ?? devicetypes.at(-1);
 const device = sim('create', 'snowmate-recorder-test', type.identifier, runtime.identifier);
 console.log(`${type.name}, ${runtime.name}`);
 try {
  sim('boot', device); sim('bootstatus', device, '-b');
- sim('install', device, app); sim('privacy', device, 'grant', 'location', id);
- // An invented place in the open Pacific, as in the generated demo day.
- sim('location', device, 'start', '--speed=8', '--interval=1', '45,-150', '45.02,-150', '45.04,-150.01');
- const data = join(sim('get_app_container', device, id, 'data'), 'Documents/rides');
- const file = () => join(data, readdirSync(data).find((f) => f.endsWith('.snowride')));
- const read = async () => {
-  const { recordingReader } = await import('../packages/ride-recording/src/index.ts');
-  const reader = recordingReader(); reader.push(Uint8Array.from(readFileSync(file()))); return reader.finish();
- };
- sim('launch', device, id, 'record'); await wait(14_000);
- // Another app in front: the recorder has to go on in the background.
- sim('launch', device, 'com.apple.Preferences'); await wait(15_000);
- const before = await read();
- console.log('log:', readFileSync(join(data, 'log.txt'), 'utf8'));
- assert.ok(before.durationUs > 20e6, `recorded for ${before.durationUs / 1e6} s`);
- assert.ok(before.streams.gps.samples > 15, `${before.streams.gps.samples} fixes`);
- assert.equal(before.input.origin, 'synthetic');
- // The app dies without warning.
- run('bash', '-c', `kill -9 $(xcrun simctl spawn ${device} launchctl list | awk '/${id}/{print $1}')`);
- await wait(12_000);
- sim('launch', device, id, 'finish'); await wait(16_000);
- const after = await read(), log = readFileSync(join(data, 'log.txt'), 'utf8');
- console.log(log, after.streams, after.interruptions);
- assert.match(log, /resumed ride-\d+-\d+\nstopped none\n$/);
- assert.equal(readdirSync(data).filter((f) => f.endsWith('.snowride')).length, 1, 'one file');
- assert.ok(!readdirSync(data).includes('active.json'));
- assert.equal(after.stopped, true);
- assert.equal(after.interruptions.length, 1, 'the time without the app is a gap');
- assert.equal(after.missingChunks, 0);
- assert.ok(after.streams.gps.samples > before.streams.gps.samples + 4, 'it went on');
- assert.ok(run('xattr', '-l', data).includes('com.apple.metadata:com_apple_backup_excludeItem'), 'not in a backup');
- console.log('PASS: recorded in the background, killed, went on in the same file with a gap');
  const at = process.argv.indexOf('--app');
  if (at > 0) {
   const built = resolve(process.argv[at + 1]);
@@ -69,6 +38,44 @@ try {
   sim('io', device, 'screenshot', resolve(process.argv[at + 2]));
   assert.match(sim('spawn', device, 'launchctl', 'list'), new RegExp(bundle.replaceAll('.', '\\.')), 'the app is still running');
   console.log('PASS: the Release app opens without a development server');
+ } else {
+  sim('install', device, app); sim('privacy', device, 'grant', 'location', id);
+  // An invented place in the open Pacific, as in the generated demo day.
+  sim('location', device, 'start', '--speed=8', '--interval=1', '45,-150', '45.02,-150', '45.04,-150.01');
+  const data = join(sim('get_app_container', device, id, 'data'), 'Documents/rides');
+  const file = () => join(data, readdirSync(data).find((f) => f.endsWith('.snowride')));
+  const read = async () => {
+   const { recordingReader } = await import('../packages/ride-recording/src/index.ts');
+   const reader = recordingReader(); reader.push(Uint8Array.from(readFileSync(file()))); return reader.finish();
+  };
+  sim('launch', device, id, 'record');
+  // The first start on a fresh simulator can take long.
+  for (let i = 0; i < 90 && !existsSync(join(data, 'active.json')); i++) await wait(1000);
+  await wait(12_000);
+  // Another app in front: the recorder has to go on in the background.
+  sim('launch', device, 'com.apple.Preferences'); await wait(15_000);
+  const before = await read();
+  console.log('log:', readFileSync(join(data, 'log.txt'), 'utf8'));
+  assert.ok(before.durationUs > 20e6, `recorded for ${before.durationUs / 1e6} s`);
+  assert.ok(before.streams.gps.samples > 15, `${before.streams.gps.samples} fixes`);
+  assert.equal(before.input.origin, 'synthetic');
+  // The app dies without warning.
+  run('bash', '-c', `kill -9 $(xcrun simctl spawn ${device} launchctl list | awk '/${id}/{print $1}')`);
+  await wait(12_000);
+  sim('launch', device, id, 'finish');
+  for (let i = 0; i < 90 && existsSync(join(data, 'active.json')); i++) await wait(1000);
+  await wait(2000);
+  const after = await read(), log = readFileSync(join(data, 'log.txt'), 'utf8');
+  console.log(log, after.streams, after.interruptions);
+  assert.match(log, /resumed ride-\d+-\d+\nstopped none\n$/);
+  assert.equal(readdirSync(data).filter((f) => f.endsWith('.snowride')).length, 1, 'one file');
+  assert.ok(!readdirSync(data).includes('active.json'));
+  assert.equal(after.stopped, true);
+  assert.equal(after.interruptions.length, 1, 'the time without the app is a gap');
+  assert.equal(after.missingChunks, 0);
+  assert.ok(after.streams.gps.samples > before.streams.gps.samples + 4, 'it went on');
+  assert.ok(run('xattr', '-l', data).includes('com.apple.metadata:com_apple_backup_excludeItem'), 'not in a backup');
+  console.log('PASS: recorded in the background, killed, went on in the same file with a gap');
  }
 } finally {
  sim('shutdown', device); sim('delete', device); rmSync(folder, { recursive: true, force: true });

@@ -38,4 +38,20 @@ final class Delegate: UIResponder, UIApplicationDelegate {
     try? (old + text + "\n").write(to: url, atomically: true, encoding: .utf8)
   }
 }
+/// iOS 27 ends apps without a scene at launch.
+@objc(HostScene)
+final class HostScene: UIResponder, UIWindowSceneDelegate {
+  var window: UIWindow?
+
+  func scene(
+    _ scene: UIScene, willConnectTo session: UISceneSession,
+    options: UIScene.ConnectionOptions
+  ) {
+    guard let scene = scene as? UIWindowScene else { return }
+    let window = UIWindow(windowScene: scene)
+    window.rootViewController = UIViewController()
+    window.makeKeyAndVisible()
+    self.window = window
+  }
+}
 UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(Delegate.self))
