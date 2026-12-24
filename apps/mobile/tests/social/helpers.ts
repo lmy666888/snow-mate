@@ -29,8 +29,38 @@ export async function removeTestRiders() {
   const db = admin();
   const { data, error } = await db.auth.admin.listUsers({ perPage: 1000 });
   if (error) throw error;
-  for (const user of data.users.filter((u) => u.email?.endsWith(DOMAIN)))
+  for (const user of data.users.filter((u) => u.email?.endsWith(DOMAIN))) {
+    known.add(user.id);
     await db.auth.admin.deleteUser(user.id);
+  }
+  // Open cases outlive their author on purpose, so the tests clear their own.
+  if (known.size)
+    localSql(`
+      create temp table gone as select unnest(array['${[...known].join("','")}']::uuid[]) as id;
+      insert into private.file_cleanup(bucket, path) select f.bucket, f.path from private.evidence_files f join private.evidence e on e.id = f.evidence_id where e.author_id in (table gone) on conflict do nothing;
+      delete from private.evidence where author_id in (table gone);
+      delete from private.suspensions where user_id in (table gone);
+      delete from private.departed where user_id in (table gone);
+      delete from private.cases where author_id in (table gone);`);
+}
+/** Ids of the accounts that these tests made. */
+const known = new Set<string>();
+/** The database container of the local Supabase, and nothing else. */
+function localSql(sql: string) {
+  execFileSync(
+    "docker",
+    [
+      "exec",
+      "-i",
+      "supabase_db_snowmate",
+      "psql",
+      "-XqU",
+      "postgres",
+      "-v",
+      "ON_ERROR_STOP=1",
+    ],
+    { input: sql },
+  );
 }
 export interface Rider {
   name: string;
@@ -52,7 +82,12 @@ export const button = (page: Page, name: string | RegExp) =>
 export async function signUp(
   browser: Browser,
   name: string,
-  options: { motion?: boolean; video?: string; url?: string } = {},
+  options: {
+    motion?: boolean;
+    video?: string;
+    url?: string;
+    email?: string;
+  } = {},
 ): Promise<Rider> {
   const context = await browser.newContext({
     reducedMotion: options.motion ? "no-preference" : "reduce",
@@ -68,7 +103,9 @@ export async function signUp(
     }),
   });
   const page = await context.newPage(),
-    email = `${name.toLowerCase()}-${randomBytes(4).toString("hex")}${DOMAIN}`;
+    email =
+      options.email ??
+      `${name.toLowerCase()}-${randomBytes(4).toString("hex")}${DOMAIN}`;
   page.on("pageerror", (error) => problems.push(error.message));
   page.on("console", (message) => {
     if (message.text().includes("Unexpected text node"))
@@ -133,6 +170,7 @@ export async function createMember(name: string): Promise<Member> {
   });
   if (error) throw error;
   const id = data.user.id;
+  known.add(id);
   for (const { error: failed } of [
     await db
       .from("profiles")
