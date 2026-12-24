@@ -138,3 +138,21 @@ test('git ignores what the phone and Xcode make', () => {
   assert.ok(ignored(file), file);
  assert.ok(!ignored('apps/mobile/modules/ride-recorder/ios/RideRecorder.swift'), 'the recorder itself is committed');
 });
+test('names and numbers of one iPhone are rejected, models and general words are not', (t) => {
+ const { write, scan } = repo(t);
+ // Put together here, so that this file does not look like a leak itself.
+ const files = {
+  'docs/a.md': `id ${'0000' + '8120'}-${'001A2B3C'.repeat(2)}`, 'docs/b.txt': `UDID: ${'0a1b2c3d4e'.repeat(4)}`,
+  'docs/c.md': `Serial Number${': '}F2LX${'1234'}ABCD`, 'docs/d.md': `序列号${'：'}F2LX${'1234'}ABCD`,
+  'docs/e.log.md': `Installing on Mina${"'s"} iPhone`, 'docs/f.md': `安装到小雪${'的'}iPhone`,
+ };
+ for (const [file, text] of Object.entries(files)) write(file, text);
+ const result = scan();
+ assert.equal(result.status, 1);
+ for (const file of Object.keys(files)) assert.ok(result.stderr.includes(`${file}: device identity must not be committed`), `${file}\n${result.stderr}`);
+ for (const file of Object.keys(files)) assert.ok(!result.stderr.includes(files[file]), 'the report does not repeat it');
+ const other = repo(t);
+ other.write('docs/ok.md', '你的iPhone 是 iPhone15,3。Serial: experimental. Commit 41ea242b0c. The phone\'s iPhone app. 7c9e6679-7425-40de-944b-e07fc1f90ae7\n');
+ const clean = other.scan();
+ assert.equal(clean.status, 0, clean.stderr);
+});

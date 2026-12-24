@@ -78,7 +78,11 @@ try {
   assert.equal(after.missingChunks, 0);
   assert.ok(after.streams.gps.samples > before.streams.gps.samples + 4, 'it went on');
   assert.ok(run('xattr', '-l', data).includes('com.apple.metadata:com_apple_backup_excludeItem'), 'not in a backup');
-  console.log('PASS: recorded in the background, killed, went on in the same file with a gap');
+  // The weekly reinstall: installing over the app moves its folder but keeps what is in it.
+  const [name] = readdirSync(data).filter((f) => f.endsWith('.snowride')), bytes = readFileSync(join(data, name));
+  sim('install', device, app);
+  assert.ok(readFileSync(join(sim('get_app_container', device, id, 'data'), 'Documents/rides', name)).equals(bytes), 'the recording survives a reinstall');
+  console.log('PASS: recorded in the background, killed, went on in the same file with a gap, kept by a reinstall');
  }
 } finally {
  sim('shutdown', device); sim('delete', device); rmSync(folder, { recursive: true, force: true });

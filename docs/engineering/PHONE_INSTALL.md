@@ -2,13 +2,15 @@
 
 写给没用过 Xcode 的人。装好后，App 离开 Mac 和 Wi-Fi 也能打开。
 
-**现在这台 Mac 还没有装 Xcode。** 第 1 步的下载最花时间，建议先做。Xcode 的界面文字可能随版本略有不同；这份指南还没有用真手机走过一遍，遇到不一样的地方请截图告诉 Claude。
+**2026-12-24：这台 Mac 已装好 Xcode 27.3 和 CocoaPods，第 1 步可以跳过，从第 2 步开始。** Xcode 的界面文字可能随版本略有不同；这份指南还没有用真手机走过一遍，遇到不一样的地方请截图告诉 Claude。
 
 ## 先知道这三件事
 
 - 免费的 Apple 账号就可以，不用付 99 美元。
 - **免费账号安装的 App 约 7 天后打不开**，要重新安装一次。重装不会删除记录，前提是**不要先删除手机上的 App**。为 1 月 5 日准备的那次安装，请在 1 月 2 日至 4 日之间做，然后用第 7 步的命令查到期时间。
 - 失效后记录仍在手机里。重装就能看到，也可以用数据线在 Mac 的“访达 → 你的 iPhone → 文件 → Snowmate”里直接取出。
+
+- **滑雪之前不要升级 iOS，也不要升级 Xcode。** iOS 26.4.1 可以直接用。建议先关掉 **设置 → 通用 → 软件更新 → 自动更新**。
 
 ## 第 1 步：安装 Xcode（一次）
 
@@ -40,6 +42,7 @@ brew install cocoapods
 3. 手机上打开 **设置 → 隐私与安全性 → 开发者模式**，打开它，点**重新启动**。
    - 找不到这个开关时，先让 Xcode 打开着，并保持手机连接，等一分钟再看。
 4. 重启后解锁，在弹出的提示里点**打开**，输入手机密码。
+5. 第一次连接时，Xcode 顶部可能显示正在准备 iPhone（Preparing…）。保持连接和解锁，等它消失。
 
 ## 第 4 步：生成工程
 
@@ -83,16 +86,16 @@ SNOWMATE_BUNDLE_ID=com.你的英文名.snowmate pnpm phone
    - Mac 弹出“codesign 想要访问钥匙串”时，输入 Mac 密码，点**始终允许**。
 3. 顶部应该看到 **Build Succeeded**，手机上出现 Snowmate 图标。
 4. 第一次打开时，手机会说“不受信任的开发者”。连上网，到 **设置 → 通用 → VPN 与设备管理**，点你的 Apple 账号，再点**信任**。
-5. 回到主屏幕，自己点图标打开 Snowmate。
+5. **回到 Xcode，点左上角的 ■ 停止。** 从 Xcode 启动的 App 受调试器保护，锁屏后不会被系统暂停，这时测试会比实际情况好，不能算数。
+6. 拔掉数据线，回到主屏幕，自己点图标打开 Snowmate。以后测试都从图标打开。
 
 ## 第 7 步：确认真的离得开 Mac
 
-1. 拔掉数据线。
+1. 确认数据线已经拔掉。
 2. 打开飞行模式，关掉 Wi-Fi。
 3. 在多任务界面划掉 Snowmate，再点图标打开。
    - 应该看到：正常打开首页。看到红色错误页或“No script URL”，说明装的不是 Release，请回到第 4 步。
 4. 关掉飞行模式。
-
 5. 在 Mac 上查这次安装能用到什么时候：
 
 ```bash
@@ -116,6 +119,8 @@ pnpm phone --expires
 
 连上手机，运行 `pnpm phone`，在 Xcode 里选手机，点 ▶，再运行 `pnpm phone --expires` 确认日期。**不要先删除手机上的 App。**
 
+覆盖安装会保留记录：自动测试在模拟器里录制、覆盖安装，再逐字节比较文件，结果相同。真手机上请自己确认一次：先有一条试录，重装后打开“我的记录”，它应该还在。重要的记录先导出。
+
 7 天从签名文件生成时算起，不是从安装时算起。`pnpm phone` 会把旧的签名文件移到 `.local/old-profiles`，让 Xcode 重新生成。如果日期仍然没有变晚，请告诉 Claude，不要等到当天。
 
 来源：[Apple：Choosing a Membership](https://developer.apple.com/support/compare-memberships/)、[Apple：Enabling Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)。
@@ -128,4 +133,5 @@ pnpm phone --expires
 | Could not launch… / 不受信任 | 重做第 6 步第 4 点，要联网 |
 | The maximum number of apps… | 免费账号同时能装的 App 数量有限，先删掉手机上其他自己安装的 App |
 | Xcode 说不支持这台手机的 iOS 版本 | 手机的 iOS 比 Xcode 新，在 App Store 更新 Xcode |
+| 提示手机有系统更新 | 滑雪前不要装，选“稍后” |
 | App 一周后打不开 | 正常，重新安装一次 |
