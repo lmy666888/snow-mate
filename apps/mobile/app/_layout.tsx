@@ -4,6 +4,7 @@ import { ActivityIndicator, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { AppProviders } from "../src/providers/AppProviders";
+import { screenLayout } from "../src/components/LoadBoundary";
 import { colors } from "../src/theme/tokens";
 export default function RootLayout() {
   const reduced = useReducedMotion();
@@ -26,6 +27,7 @@ export default function RootLayout() {
     <AppProviders>
       <StatusBar style="dark" />
       <Stack
+        screenLayout={screenLayout}
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },

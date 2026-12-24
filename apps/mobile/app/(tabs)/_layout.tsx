@@ -9,6 +9,7 @@ import {
   UserRound,
 } from "lucide-react-native";
 import { useReducedMotion } from "../../src/hooks/useReducedMotion";
+import { screenLayout } from "../../src/components/LoadBoundary";
 import { colors } from "../../src/theme/tokens";
 const icons = {
   discover: Compass,
@@ -22,6 +23,7 @@ export default function TabsLayout() {
   const reduced = useReducedMotion();
   return (
     <Tabs
+      screenLayout={screenLayout}
       screenOptions={{
         headerShown: false,
         animation: reduced ? "none" : "fade",

@@ -13,6 +13,10 @@ pnpm web
 第一次启动要下载约 5 分钟。`backend:start` 会把本机地址和公开密钥写入 `apps/mobile/.env.local`（不提交），写入后要重新启动 App。在“我的 → 设置 → 演示或账号”中创建测试账号。
 
 - **手机上的 Expo Go：** App 会自动改用提供页面的那台电脑的局域网地址。本机 Supabase 使用公开的默认密钥，同一网络的人都能访问，所以不要存真实资料，也不要在公共网络上运行。
+- **检查是否对网络开放：** `pnpm backend:check`（`backend:start` 结束时也会自动检查）。Docker 默认让数据库、接口和测试邮箱监听所有网卡。在公共 Wi-Fi 上演示前，做下面任意一项：
+  - 打开 Mac 防火墙（系统设置 → 网络 → 防火墙），并且不允许 Docker 接收传入连接。本机自己仍能连上，所以检查命令还会警告。
+  - 在 Docker Desktop 的设置里搜索 “port binding”，改成只绑定 localhost，再运行 `pnpm backend:stop` 和 `pnpm backend:start`。之后手机上的 Expo Go 连不上。
+  - 不用时运行 `pnpm backend:stop`。
 - **停止：** `pnpm backend:stop`。**清空数据库：** `pnpm backend:reset`。
 
 ## 社区审核

@@ -13,6 +13,8 @@ const url =
 export const backend: SupabaseClient | null =
   key && isLocalAddress(url)
     ? createClient(url, key, {
+        // The library waits 7 s before it reports a lost server. The queries try again themselves.
+        db: { retry: false },
         auth: {
           storage: tokenStorage,
           persistSession: true,

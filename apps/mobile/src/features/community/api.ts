@@ -1,6 +1,7 @@
 import * as ImageManipulator from "expo-image-manipulator";
 import { requireBackend } from "../../backend/client";
 import { must } from "../matching/api";
+import { inOrder } from "./inOrder";
 import type { Comment, Feed, Notice, Post, RideCard } from "./model";
 export const PAGE = 20;
 type Source = Feed | "circle" | "saved" | "mine" | "post";
@@ -100,13 +101,18 @@ export const addComment = (post_id: string, author_id: string, body: string) =>
   must(requireBackend().from("comments").insert({ post_id, author_id, body }));
 export const deleteComment = (id: string) =>
   must(requireBackend().from("comments").delete().eq("id", id));
+/** Quick taps reach the server one after another, and setting a mark twice is not an error. */
 const mark =
   (table: "post_likes" | "post_saves" | "hidden_posts") =>
   (post_id: string, user_id: string, on: boolean) =>
-    must(
-      on
-        ? requireBackend().from(table).insert({ post_id, user_id })
-        : requireBackend().from(table).delete().match({ post_id, user_id }),
+    inOrder(`${table}:${post_id}`, () =>
+      must(
+        on
+          ? requireBackend()
+              .from(table)
+              .upsert({ post_id, user_id }, { ignoreDuplicates: true })
+          : requireBackend().from(table).delete().match({ post_id, user_id }),
+      ),
     );
 export const setLiked = mark("post_likes");
 export const setSaved = mark("post_saves");
@@ -116,13 +122,17 @@ export const setFollowing = (
   followee_id: string,
   on: boolean,
 ) =>
-  must(
-    on
-      ? requireBackend().from("follows").insert({ follower_id, followee_id })
-      : requireBackend()
-          .from("follows")
-          .delete()
-          .match({ follower_id, followee_id }),
+  inOrder(`follows:${followee_id}`, () =>
+    must(
+      on
+        ? requireBackend()
+            .from("follows")
+            .upsert({ follower_id, followee_id }, { ignoreDuplicates: true })
+        : requireBackend()
+            .from("follows")
+            .delete()
+            .match({ follower_id, followee_id }),
+    ),
   );
 export const loadCircles = async () =>
   (

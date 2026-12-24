@@ -30,7 +30,7 @@ import {
   type Account,
 } from "./api";
 import { live, useLiveUpdates, useMatches } from "./hooks";
-import { REGIONS, type MatchRow } from "./model";
+import { MESSAGE_MAX, REGIONS, type MatchRow } from "./model";
 import {
   ACCOUNT_BADGE,
   AccountGate,
@@ -56,7 +56,7 @@ function NoMatch() {
 }
 export function AccountMatchScreen() {
   return (
-    <AccountGate title="Same mountain.">
+    <AccountGate title="Same mountain." needMember>
       {(account) => <MatchFound account={account} />}
     </AccountGate>
   );
@@ -118,7 +118,7 @@ function MatchFound({ account }: { account: Account }) {
 }
 export function AccountMatchesScreen() {
   return (
-    <AccountGate title="Your mountain crew.">
+    <AccountGate title="Your mountain crew." needMember>
       {(_account, userId) => <Matches userId={userId} />}
     </AccountGate>
   );
@@ -197,7 +197,7 @@ function Reminder({ kind }: { kind: string }) {
 }
 export function AccountChatScreen() {
   return (
-    <AccountGate title="Conversation">
+    <AccountGate title="Conversation" needMember>
       {(_account, userId) => <ChatLoader userId={userId} />}
     </AccountGate>
   );
@@ -330,9 +330,16 @@ function Chat({ match, userId }: { match: MatchRow; userId: string }) {
         onChangeText={setDraft}
         placeholder="Say hello…"
       />
+      {draft.trim().length > MESSAGE_MAX && (
+        <AppText accessibilityRole="alert" style={{ color: c.coral }}>
+          Up to 2,000 characters.
+        </AppText>
+      )}
       <AppButton
         label="Send"
-        disabled={busy || !myTurn || !draft.trim() || draft.length > 2000}
+        disabled={
+          busy || !myTurn || !draft.trim() || draft.trim().length > MESSAGE_MAX
+        }
         onPress={() =>
           void run(async () => {
             await sendMessage(match.conversation_id, userId, draft.trim());
