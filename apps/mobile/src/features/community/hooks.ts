@@ -15,7 +15,7 @@ import {
   loadNotices,
   mediaUrl,
 } from "./api";
-import type { Post } from "./model";
+import { openSuspension, type Post } from "./model";
 const waiting = (state?: string) => state === "checking";
 export function useFeed(
   feed: Parameters<typeof loadFeed>[0],
@@ -85,6 +85,17 @@ export function useNotices() {
     enabled: !!userId,
     refetchInterval: 15_000,
   });
+}
+export function useSuspension(enabled: boolean) {
+  const userId = useUserId();
+  const { data } = useQuery({
+    ...live,
+    queryKey: ["notices", userId],
+    queryFn: loadNotices,
+    enabled: enabled && !!userId,
+    refetchInterval: 30_000,
+  });
+  return enabled && data ? openSuspension(data) : null;
 }
 export function useAppeals() {
   const userId = useUserId();

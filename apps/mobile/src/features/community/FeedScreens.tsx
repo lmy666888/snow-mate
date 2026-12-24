@@ -135,7 +135,11 @@ function PostList({
   );
 }
 export function AccountCommunityScreen() {
-  return <AccountGate title="Community">{() => <FeedPage />}</AccountGate>;
+  return (
+    <AccountGate title="Community" needMember>
+      {() => <FeedPage />}
+    </AccountGate>
+  );
 }
 function FeedPage() {
   const [feed, setFeed] = useState<Feed>("recommended"),
@@ -272,7 +276,7 @@ function Circles() {
 export function CircleScreen() {
   const { slug = "" } = useLocalSearchParams<{ slug: string }>();
   return (
-    <AccountGate title="Circle">
+    <AccountGate title="Circle" needMember>
       {(_, userId) => <CirclePage slug={slug} userId={userId} />}
     </AccountGate>
   );

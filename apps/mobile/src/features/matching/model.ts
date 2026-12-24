@@ -128,6 +128,39 @@ export function nextDays(count: number, from = new Date()): string[] {
     isoDay(new Date(from.getFullYear(), from.getMonth(), from.getDate() + i)),
   );
 }
+/** Year first is never ambiguous, so 1996-5-4, 1996/05/04 and 19960504 are all read as 1996-05-04. */
+export function readBirthDate(text: string): string {
+  const value = text.trim(),
+    match =
+      /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(value) ??
+      /^(\d{4})(\d{2})(\d{2})$/.exec(value);
+  return match
+    ? [match[1], match[2].padStart(2, "0"), match[3].padStart(2, "0")].join("-")
+    : value;
+}
+/** Why a profile cannot be saved yet, one sentence for each reason. The limits match the database. */
+export function profileProblems(
+  value: { name: string; bio: string; birth: string },
+  today = new Date(),
+): string[] {
+  const problems: string[] = [],
+    name = value.name.trim();
+  if (!name) problems.push("Enter a display name.");
+  if ([...name].length > 60)
+    problems.push("A display name can have up to 60 characters.");
+  if (!value.birth.trim()) problems.push("Enter your birth date.");
+  else {
+    const birth = birthDateProblem(readBirthDate(value.birth), today);
+    if (birth === "minor")
+      problems.push("Meeting riders is for people aged 18 or older.");
+    if (birth === "invalid")
+      problems.push("Enter a real date, such as 1998-01-31.");
+  }
+  if ([...value.bio.trim()].length > 500)
+    problems.push("A bio can have up to 500 characters.");
+  return problems;
+}
+export const MESSAGE_MAX = 2000;
 /** Self-declared only. The database repeats this check. */
 export function birthDateProblem(
   value: string,

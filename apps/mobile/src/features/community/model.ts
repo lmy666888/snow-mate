@@ -240,3 +240,24 @@ export function ago(value: string, language: string, now = Date.now()): string {
     unit,
   );
 }
+/** The newest suspension that no appeal has lifted. Notices are the only thing the author is told. */
+export function openSuspension(notices: Notice[]): Notice | null {
+  const byAge = [...notices].sort((a, b) =>
+    b.created_at.localeCompare(a.created_at),
+  );
+  return (
+    byAge.find(
+      (n) =>
+        n.decision === "suspend" &&
+        n.type === "decision" &&
+        !byAge.some(
+          (later) =>
+            later.type === "appeal_result" &&
+            later.kind === n.kind &&
+            later.subject_id === n.subject_id &&
+            later.created_at > n.created_at &&
+            later.decision !== "suspend",
+        ),
+    ) ?? null
+  );
+}

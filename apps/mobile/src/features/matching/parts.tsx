@@ -19,6 +19,7 @@ import { colors as c } from "../../theme/tokens";
 import { useSession } from "../../stores/mode";
 import { initials } from "../social/demoRepository";
 import { photoUrl, type Account } from "./api";
+import { useSuspension } from "../community/hooks";
 import { live, useAccount, useUserId } from "./hooks";
 import { isOffline, type Purpose } from "./model";
 export const ACCOUNT_BADGE = "ACCOUNT · LOCAL TEST SERVER";
@@ -70,14 +71,18 @@ export function AccountGate({
   title,
   children,
   needProfile = true,
+  needMember = false,
 }: {
   title: string;
   needProfile?: boolean;
+  /** Pages that a suspended rider cannot use. Own posts, notices and settings stay open. */
+  needMember?: boolean;
   children: (account: Account, userId: string) => React.ReactNode;
 }) {
   const userId = useUserId(),
     loading = useSession((s) => s.userId) === undefined,
-    account = useAccount();
+    account = useAccount(),
+    suspension = useSuspension(needMember);
   const page = (body: React.ReactNode) => (
     <ScreenContainer>
       <PageHeader title={title} />
@@ -114,6 +119,15 @@ export function AccountGate({
           message="A few riding facts are needed before you can meet others. Riders must be 18 or older."
           action="Set up my profile"
           onPress={() => go("/account/setup")}
+        />,
+      );
+    if (suspension)
+      return page(
+        <EmptyState
+          title="Your account is suspended."
+          message="You cannot meet riders, chat or post for now. Your notices show the reason and let you appeal."
+          action="See my notices"
+          onPress={() => go("/community/notices")}
         />,
       );
     return <>{children(account.data, userId)}</>;

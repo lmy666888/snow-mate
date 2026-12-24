@@ -88,7 +88,7 @@ export function AccountComposeScreen() {
     ride?: string;
   }>();
   return (
-    <AccountGate title="Write a post">
+    <AccountGate title="Write a post" needMember>
       {(_, userId) =>
         id ? (
           <SavedDraft id={id} userId={userId} />

@@ -11,6 +11,7 @@ import {
   ScreenContainer,
   go,
 } from "../../components/ui";
+import { backend } from "../../backend/client";
 import { colors as c } from "../../theme/tokens";
 import { useSocial } from "../../stores/social";
 import { useMode } from "../../stores/mode";
@@ -72,7 +73,9 @@ export function WelcomeScreen() {
         <AppButton
           label="Find my mountain crew"
           icon={ArrowRight}
-          onPress={() => go("/identity/onboarding")}
+          onPress={() =>
+            go(backend ? "/account/sign-in" : "/identity/onboarding")
+          }
         />
         <AppButton
           label="Explore the demo"
@@ -84,12 +87,20 @@ export function WelcomeScreen() {
           }}
         />
         <AppButton
-          label="Sign in on the local test server"
+          label={
+            backend
+              ? "Create a demo identity"
+              : "Sign in on the local test server"
+          }
           variant="ghost"
-          onPress={() => go("/account/sign-in")}
+          onPress={() =>
+            go(backend ? "/identity/onboarding" : "/account/sign-in")
+          }
         />
         <PrototypeNote>
-          DAY 1 DESIGN PREVIEW · no account required
+          {backend
+            ? "Accounts live on a test server on this computer. The demo needs no account."
+            : "DAY 1 DESIGN PREVIEW · no account required"}
         </PrototypeNote>
       </View>
     </ScreenContainer>

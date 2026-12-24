@@ -1,4 +1,5 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { useIsFocused } from "expo-router";
 import { ImageBackground, Pressable, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -37,7 +38,7 @@ import {
 } from "./parts";
 export function AccountDiscoverScreen() {
   return (
-    <AccountGate title="Find your people.">
+    <AccountGate title="Find your people." needMember>
       {(account, userId) => <Discover account={account} userId={userId} />}
     </AccountGate>
   );
@@ -88,6 +89,7 @@ function PurposeTabs({
   );
 }
 type Item = DeckItem & { card: Card };
+const DECK_REFRESH_MS = 10_000;
 function Discover({ account, userId }: { account: Account; userId: string }) {
   useLiveUpdates();
   const [purpose, setPurpose] = useState<Purpose>("buddy"),
@@ -95,6 +97,7 @@ function Discover({ account, userId }: { account: Account; userId: string }) {
     [judged, setJudged] = useState<string[]>([]),
     { error, run } = useProblem(),
     client = useQueryClient(),
+    focused = useIsFocused(),
     matches = useMatches();
   const profile = account.profile!,
     preferences = account.preferences,
@@ -112,6 +115,19 @@ function Discover({ account, userId }: { account: Account; userId: string }) {
     refetchOnMount: "always",
     refetchOnWindowFocus: false,
   });
+  // An empty list fills by itself when someone joins, but only while a rider looks at it:
+  // the server counts each card that it gives out.
+  const { refetch } = deck,
+    empty =
+      open &&
+      !!deck.data &&
+      deck.data.every((card) => judged.includes(card.rider_id));
+  useEffect(() => {
+    if (!focused || !empty) return;
+    void refetch();
+    const timer = setInterval(() => void refetch(), DECK_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [focused, empty, refetch]);
   const items: Item[] = (deck.data ?? [])
     .filter((card) => !judged.includes(card.rider_id))
     .map((card) => ({ id: card.rider_id, name: card.display_name, card }));
@@ -239,7 +255,7 @@ function Discover({ account, userId }: { account: Account; userId: string }) {
         <>
           <EmptyState
             title="You have seen everyone for now."
-            message="Look again later, or widen your regions and level range."
+            message="New riders appear here by themselves. You can also widen your regions and level range."
             action="Look again"
             onPress={reload}
           />
