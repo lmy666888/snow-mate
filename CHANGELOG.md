@@ -6,6 +6,7 @@ Milestones and SemVer are separate identifiers. A published tag is immutable.
 
 ### Added
 
+- A 15-second sample of a more colourful 3D replay in three styles, drawn with both MapLibre and Three.js for comparison (`pnpm ride-world`). It uses the demo ride on an invented mountain. The app itself is unchanged.
 - M1.3 Social, on a local Supabase only: account mode next to demo mode, riding buddies and opt-in dating, chat after two likes, first-speaker choice, 24-hour in-app reminder, blocking, reports and safety tips. Ages are self-declared and not verified.
 - Community on a local Supabase: For you, Nearby resorts and Following feeds, order by time, circles, pictures, simulated ride cards, comments, likes, saves, follows and share pictures without place, date or name.
 - Moderation: every post and comment is checked before others see it, failures and pictures go to a person, with reports, appeals, notices, an append-only log and a local review console. The rules are simple and no accuracy is claimed.

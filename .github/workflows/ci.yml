@@ -44,6 +44,8 @@ jobs:
       - run: pnpm ride-day --check
       - run: pnpm ride-recording:typecheck
       - run: pnpm ride-recording:test
+      - run: pnpm ride-world:typecheck
+      - run: pnpm ride-world:test
       - run: pnpm hud-frame:typecheck
       - run: pnpm hud-frame:test
       - run: pnpm ml:golden --check

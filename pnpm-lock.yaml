@@ -293,6 +293,22 @@ importers:
         specifier: ~5.9.2
         version: 5.9.3
 
+  tools/ride-world:
+    dependencies:
+      '@snowmate/ride-track':
+        specifier: workspace:*
+        version: link:../../packages/ride-track
+      three:
+        specifier: 0.180.0
+        version: 0.180.0
+    devDependencies:
+      '@types/three':
+        specifier: 0.180.0
+        version: 0.180.0
+      typescript:
+        specifier: ~5.9.2
+        version: 5.9.3
+
 packages:
 
   2g@1.0.1:
