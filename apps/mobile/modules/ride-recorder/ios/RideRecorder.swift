@@ -49,6 +49,9 @@ final class RideRecorder: NSObject, CLLocationManagerDelegate {
   }
 
   private let queue = DispatchQueue(label: "snowmate.ride-recorder", qos: .userInitiated)
+  /// Calls about notifications wait for another process of iOS, sometimes for ever.
+  /// They must never hold up the screen or the writing.
+  private let alarms = DispatchQueue(label: "snowmate.ride-recorder.alarms")
   private let motion = CMMotionManager()
   private let altimeter = CMAltimeter()
   private lazy var operations: OperationQueue = {
@@ -147,9 +150,11 @@ final class RideRecorder: NSObject, CLLocationManagerDelegate {
       active = nil
     }
     if let marker = try? Self.markerURL() { try? FileManager.default.removeItem(at: marker) }
-    UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [
-      Self.alert
-    ])
+    alarms.async {
+      UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [
+        Self.alert
+      ])
+    }
   }
 
   /// Called on every launch. Goes on with a recording that was cut off, in the same
@@ -421,10 +426,10 @@ final class RideRecorder: NSObject, CLLocationManagerDelegate {
     content.title = marker.alertTitle
     content.body = marker.alertBody
     content.sound = .default
-    UNUserNotificationCenter.current().add(
-      UNNotificationRequest(
-        identifier: seconds < 60 ? Self.alert + ".now" : Self.alert, content: content,
-        trigger: UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)))
+    let request = UNNotificationRequest(
+      identifier: seconds < 60 ? Self.alert + ".now" : Self.alert, content: content,
+      trigger: UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false))
+    alarms.async { UNUserNotificationCenter.current().add(request) }
   }
 
   func willTerminate() {
