@@ -612,6 +612,7 @@
   "Notices": "通知",
   "Notices, new": "通知，有新消息",
   "Notifications are off. Snowmate cannot warn you when the recording stops by itself.": "通知已关闭。记录意外停止时，Snowmate 无法提醒你。",
+  "iOS did not say whether Snowmate may send notifications. It may not be able to warn you when the recording stops by itself.": "iOS 没有回应 Snowmate 能否发送通知。记录意外停止时，可能无法提醒你。",
   "ON THIS PHONE": "仅在本机",
   "Off": "关闭",
   "Off unless you turn it on": "默认关闭，由你开启",

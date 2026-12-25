@@ -73,7 +73,7 @@ public final class RideRecorderModule: Module {
   private static func check() async -> [String: Any] {
     guard #available(iOS 17.0, *) else { return ["supported": false] }
     let services = await Task.detached { CLLocationManager.locationServicesEnabled() }.value
-    let notifications = await UNUserNotificationCenter.current().notificationSettings()
+    let notifications = await NotificationAccess.status()
     let motion = CMMotionManager()
     #if targetEnvironment(simulator)
       let simulator = true
@@ -93,9 +93,7 @@ public final class RideRecorderModule: Module {
     return main.merging([
       "supported": true, "simulator": simulator, "services": services,
       "motion": word(CMAltimeter.authorizationStatus()),
-      "notifications": notifications.authorizationStatus == .notDetermined
-        ? "undetermined"
-        : notifications.authorizationStatus == .denied ? "denied" : "granted",
+      "notifications": word(notifications),
       "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled,
       "freeBytes": Double(RideRecorder.freeBytes()),
       "barometer": CMAltimeter.isRelativeAltitudeAvailable(),
@@ -109,6 +107,15 @@ private func word(_ status: CLAuthorizationStatus) -> String {
   case .notDetermined: return "undetermined"
   case .authorizedAlways, .authorizedWhenInUse: return "granted"
   default: return "denied"
+  }
+}
+
+private func word(_ status: UNAuthorizationStatus?) -> String {
+  switch status {
+  case nil: return "unknown"
+  case .notDetermined: return "undetermined"
+  case .denied: return "denied"
+  default: return "granted"
   }
 }
 
@@ -138,9 +145,7 @@ private final class Permissions {
       await wait { CMAltimeter.authorizationStatus() != .notDetermined }
       altimeter.stopRelativeAltitudeUpdates()
     }
-    _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [
-      .alert, .sound,
-    ])
+    await NotificationAccess.ask()
   }
 
   private func wait(until done: () -> Bool) async {

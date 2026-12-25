@@ -51,6 +51,8 @@ Milestones and SemVer are separate identifiers. A published tag is immutable.
 
 ### Fixed
 
+- Ending a recording could freeze the app while iOS did not answer about notifications. The recording itself was already saved. Seen in the simulator only.
+- The recorder no longer sets its alarm on the queue that writes data, where an unanswered call would have stopped the writing. The check before a recording and the start give up waiting for an answer about notifications after a few seconds.
 - Roll stayed at 0° during balanced carving, and steep carves were labelled irregular.
 - Small device-clock errors and jitter caused most samples to be rejected.
 - Clients could not store their own `real_unverified` motion sessions. `real_verified` and origin changes remain denied.

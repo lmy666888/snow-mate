@@ -9,7 +9,8 @@ export interface PhoneCheck {
   location: Access;
   precise: boolean;
   motion: Access;
-  notifications: Access;
+  /** Unknown when iOS did not answer in time. */
+  notifications: Access | "unknown";
   lowPower: boolean;
   freeBytes: number;
   /** 0 to 1. */

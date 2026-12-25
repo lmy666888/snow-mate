@@ -51,6 +51,10 @@ export function findings(p: PhoneCheck): Finding[] {
       text: "Notifications are off. Snowmate cannot warn you when the recording stops by itself.",
       settings: true,
     },
+    p.notifications === "unknown" && {
+      level: "warn",
+      text: "iOS did not say whether Snowmate may send notifications. It may not be able to warn you when the recording stops by itself.",
+    },
     p.lowPower && {
       level: "warn",
       text: "Low Power Mode is on. iOS may deliver less data. Turn it off for the test.",

@@ -1,4 +1,5 @@
 // Runs the real recorder in the iOS Simulator: record, kill, start again, stop, read.
+// Then once more while iOS never answers about notifications.
 // `--app <Snowmate.app> <picture>` opens the finished app instead, without a development server.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -45,7 +46,7 @@ try {
   sim('install', device, app); sim('privacy', device, 'grant', 'location', id);
   // An invented place in the open Pacific, as in the generated demo day.
   sim('location', device, 'start', '--speed=8', '--interval=1', '45,-150', '45.02,-150', '45.04,-150.01');
-  const data = join(sim('get_app_container', device, id, 'data'), 'Documents/rides');
+  let data = join(sim('get_app_container', device, id, 'data'), 'Documents/rides');
   const file = () => join(data, readdirSync(data).find((f) => f.endsWith('.snowride')));
   const read = async () => {
    const { recordingReader } = await import('../packages/ride-recording/src/index.ts');
@@ -83,6 +84,32 @@ try {
   sim('install', device, app);
   assert.ok(readFileSync(join(sim('get_app_container', device, id, 'data'), 'Documents/rides', name)).equals(bytes), 'the recording survives a reinstall');
   console.log('PASS: recorded in the background, killed, went on in the same file with a gap, kept by a reinstall');
+  // iOS never answers about notifications: neither the start, the writing nor the end may wait for it.
+  assert.ok(readFileSync(join(app, 'Host')).includes('snowmate.test.silent-notifications'), 'check-phone-build.mjs looks for this text');
+  sim('uninstall', device, id); sim('install', device, app); sim('privacy', device, 'grant', 'location', id);
+  data = join(sim('get_app_container', device, id, 'data'), 'Documents/rides');
+  const said = () => { try { return readFileSync(join(data, 'log.txt'), 'utf8'); } catch { return ''; } };
+  sim('launch', device, id, 'silent');
+  for (let i = 0; i < 150 && !said().includes('started '); i++) await wait(1000);
+  await wait(5000);
+  const early = await read();
+  // The alarm is moved on once a minute, so the test goes past the first minute.
+  await wait(65_000);
+  const late = await read();
+  writeFileSync(join(data, 'end'), '');
+  for (let i = 0; i < 20 && !said().includes('\nstopped '); i++) await wait(1000);
+  const end = await read();
+  console.log(said(), [early, late, end].map((r) => ({ seconds: r.durationUs / 1e6, fixes: r.streams.gps.samples, stopped: r.stopped })));
+  const [, times, asked] = said().match(/^asked (\d+) times, ([\d.]+) s$/m) ?? [], [, waited] = said().match(/^status none, ([\d.]+) s$/m) ?? [];
+  assert.equal(times, '1', 'the person was asked');
+  assert.ok(asked >= 2 && asked < 10, `the question ended after ${asked} s`);
+  assert.ok(waited >= 3 && waited < 10, `the check ended after ${waited} s`);
+  assert.ok(late.durationUs > early.durationUs + 55e6 && late.streams.gps.samples > early.streams.gps.samples + 40, 'it kept writing');
+  assert.ok(late.streams.gps.longestS < 10, 'without a gap');
+  assert.match(said(), /\nstopped none, /);
+  assert.equal(end.stopped, true); assert.equal(end.missingChunks, 0);
+  assert.ok(!readdirSync(data).includes('active.json'));
+  console.log('PASS: iOS never answered about notifications, and it asked, checked, recorded and stopped all the same');
  }
 } finally {
  sim('shutdown', device); sim('delete', device); rmSync(folder, { recursive: true, force: true });
