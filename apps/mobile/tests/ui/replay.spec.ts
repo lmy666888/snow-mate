@@ -120,8 +120,6 @@ test.describe("with motion", () => {
       const seen = await pictureOf(page);
       expect(seen.spread).toBeGreaterThan(15);
       expect(seen.white).toBeLessThan(0.05);
-      // From afar the run is a line. Close to the snow only its band is left.
-      if (!i) expect(seen.track).toBeGreaterThan(100);
       if (i === 1) await shot(page, "m1.4-06-fly-in");
       await page.waitForTimeout(400);
     }
@@ -176,6 +174,10 @@ test.describe("with motion", () => {
     await button(page, "2D").click();
     await arrived(page);
     await expect(hud).toHaveCount(0);
+    // From afar the run is a line in the colours of its turns. This is checked
+    // when the view is still: without a graphics card a picture of the flight
+    // comes so late that only the band on the snow is left.
+    expect((await pictureOf(page)).track).toBeGreaterThan(1000);
     // From above the rider is on the map and inside the picture.
     const dot = (await frameOf(page).locator(".rider").boundingBox())!,
       picture = (await replay(page).boundingBox())!;
