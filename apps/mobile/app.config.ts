@@ -23,6 +23,17 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     name: "Snowmate",
     slug: "snowmate",
     version: version.split("-")[0],
+    // A free Apple account may need another identifier. Both values come from
+    // this computer only, see scripts/phone-app.mjs. Never commit them.
+    ios: {
+      ...config.ios,
+      ...(process.env.SNOWMATE_BUNDLE_ID && {
+        bundleIdentifier: process.env.SNOWMATE_BUNDLE_ID,
+      }),
+      ...(process.env.SNOWMATE_TEAM_ID && {
+        appleTeamId: process.env.SNOWMATE_TEAM_ID,
+      }),
+    },
     extra: {
       ...config.extra,
       build: {

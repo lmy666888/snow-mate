@@ -26,6 +26,7 @@ jobs:
       - run: node scripts/extract-ui-text.cjs --check
       - run: node scripts/security-scan.mjs
       - run: pnpm security:test
+      - run: pnpm phone:test
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
@@ -41,6 +42,8 @@ jobs:
       - run: pnpm ride-track:typecheck
       - run: pnpm ride-track:test
       - run: pnpm ride-day --check
+      - run: pnpm ride-recording:typecheck
+      - run: pnpm ride-recording:test
       - run: pnpm hud-frame:typecheck
       - run: pnpm hud-frame:test
       - run: pnpm ml:golden --check
@@ -53,6 +56,59 @@ jobs:
       - run: pnpm build
       - run: pnpm test:build
       - run: pnpm build:ios
+  # Builds what `pnpm phone` prepares. Unsigned, so nothing here can be installed on a phone.
+  # No simulator can show that recording survives a locked screen.
+  ios:
+    # The same Xcode as in docs/engineering/PHONE_INSTALL.md.
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: xcodebuild -version
+      - run: pnpm install --frozen-lockfile
+      - name: Read files written by the Swift code
+        run: pnpm ride-recording:test
+        env:
+          REQUIRE_SWIFT: '1'
+      - name: Record, kill and go on in the simulator
+        run: pnpm exec tsx scripts/test-recorder.mjs
+      - run: pnpm phone --ci
+      - name: Preparing the app changes no committed file
+        run: git diff --exit-code
+      # The Xcode window may raise every dependency to its recommended version.
+      # The command line never does, so a too low version of the app stayed hidden.
+      - name: Raise the dependencies like the Xcode window
+        run: |
+          cp apps/mobile/ios/Pods/Pods.xcodeproj/project.pbxproj "$RUNNER_TEMP/pods"
+          sed -i '' -E 's/(IPHONEOS_DEPLOYMENT_TARGET = )[^;]+;/\117.0;/' apps/mobile/ios/Pods/Pods.xcodeproj/project.pbxproj
+          node scripts/ios-target.mjs
+      - name: Build Release for an iPhone
+        run: |
+          set -o pipefail
+          xcodebuild -workspace apps/mobile/ios/Snowmate.xcworkspace -scheme Snowmate -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/phone" CODE_SIGNING_ALLOWED=NO build \
+            | grep -E "error:|warning: .*ride-recorder|BUILD|\*\*"
+      - run: node scripts/check-phone-build.mjs "$RUNNER_TEMP/phone/Build/Products/Release-iphoneos/Snowmate.app"
+      - name: Build Release for the simulator
+        run: |
+          set -o pipefail
+          cp "$RUNNER_TEMP/pods" apps/mobile/ios/Pods/Pods.xcodeproj/project.pbxproj
+          xcodebuild -workspace apps/mobile/ios/Snowmate.xcworkspace -scheme Snowmate -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/sim" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build \
+            | grep -E "error:|BUILD|\*\*"
+      - name: Open the Release app in the simulator
+        run: pnpm exec tsx scripts/test-recorder.mjs --app "$RUNNER_TEMP/sim/Build/Products/Release-iphonesimulator/Snowmate.app" "$RUNNER_TEMP/launch.png"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-launch
+          path: ${{ runner.temp }}/launch.png
+          if-no-files-found: ignore
   firmware:
     runs-on: ubuntu-latest
     timeout-minutes: 15

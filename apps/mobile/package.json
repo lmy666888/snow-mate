@@ -14,6 +14,7 @@
   "dependencies": {
     "@react-native-async-storage/async-storage": "^2.2.0",
     "@snowmate/hud-frame": "workspace:*",
+    "@snowmate/ride-recording": "workspace:*",
     "@snowmate/ride-track": "workspace:*",
     "@snowmate/sensor-protocol": "workspace:*",
     "@snowmate/shared-types": "workspace:*",

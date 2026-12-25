@@ -8,12 +8,15 @@ export function Scrubber({
   onSeek,
   label,
   text,
+  step = 10,
 }: {
   value: number;
   max: number;
   onSeek: (seconds: number) => void;
   label: string;
   text: string;
+  /** Seconds a screen reader moves at once. */
+  step?: number;
 }) {
   const box = useRef<React.ComponentRef<typeof View>>(null),
     left = useRef(0),
@@ -29,16 +32,17 @@ export function Scrubber({
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
-      accessibilityValue={{
-        min: 0,
-        max: Math.round(max),
-        now: Math.round(value),
-        text,
-      }}
+      // The browser version ignores accessibilityValue.
+      aria-valuemin={0}
+      aria-valuemax={Math.round(max)}
+      aria-valuenow={Math.round(value)}
+      aria-valuetext={text}
       accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
       onAccessibilityAction={({ nativeEvent }) =>
         onSeek(
-          clamp(value + (nativeEvent.actionName === "increment" ? 10 : -10)),
+          clamp(
+            value + (nativeEvent.actionName === "increment" ? step : -step),
+          ),
         )
       }
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}

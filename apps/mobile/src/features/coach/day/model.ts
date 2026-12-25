@@ -36,6 +36,7 @@ export const scoreColor = (value: number | null) =>
     ? NO_SCORE
     : SCORE_STEPS.findLast((s) => value >= s.from)!.color;
 
+const DEMO_SIZE = 3000;
 /** The day in metres, north up, with room at the edges. */
 export function flatten(day: RideDay) {
   const first = day.segments.find((s) => s.track[0]?.length)?.track[0]![0];
@@ -57,10 +58,15 @@ export function flatten(day: RideDay) {
       }),
     })),
     lifts = liftsOf(day).map((l) => shape(l.track));
+  const all = [...runs.flatMap((r) => r.pieces), ...lifts.flat()],
+    demo = day.origin === "synthetic",
+    box = demo ? boxOf(all) : fitBox(all);
   return {
     runs,
     lifts,
-    box: boxOf([...runs.flatMap((r) => r.pieces), ...lifts.flat()]),
+    box,
+    /** Lines are drawn in metres and made for the demo mountain. */
+    scale: demo ? 1 : Math.max(box.width, box.height) / DEMO_SIZE,
   };
 }
 export function boxOf(pieces: Shape[], margin = 110) {
@@ -75,6 +81,19 @@ export function boxOf(pieces: Shape[], margin = 110) {
     y,
     width: Math.max(...xs) + margin - x,
     height: Math.max(...ys) + margin - y,
+  };
+}
+/** A box that is never a thin strip, for real places of any size and shape. */
+export function fitBox(pieces: Shape[]) {
+  const b = boxOf(pieces, 0),
+    size = Math.max(b.width, b.height, 50),
+    width = Math.max(b.width, size * 0.6) + size * 0.12,
+    height = Math.max(b.height, size * 0.6) + size * 0.12;
+  return {
+    x: b.x - (width - b.width) / 2,
+    y: b.y - (height - b.height) / 2,
+    width,
+    height,
   };
 }
 type Flat = ReturnType<typeof flatten>;

@@ -1,0 +1,5 @@
+{
+  "NSLocationWhenInUseUsageDescription": "滑行时记录你的轨迹，锁屏时也会继续，直到你按停止。数据只存在这台手机上。",
+  "NSMotionUsageDescription": "滑行时记录气压和动作，用来识别每一趟、缆车和转弯。数据只存在这台手机上。",
+  "NSPhotoLibraryUsageDescription": "为你的个人资料选择照片。演示模式下照片只留在这台设备上；账号模式下，你选择的照片会上传。"
+}

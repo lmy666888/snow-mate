@@ -13,6 +13,7 @@
 - M1.2 第一步：单节点桌面原型的固件可编译，日志解析和 Hardware Lab 导入已实现；**没有任何真机测试结果**。见 `docs/hardware-lab/BENCH_GUIDE.md`。
 - M1.2 数据集准备：滑行数据格式、敲板时间对齐和标注页已实现，只用合成数据验证。见 `docs/hardware-lab/RIDE_DATASET.md`。
 - M1.2 离线评估框架（`ml/`）和采集手册已写好，**没有任何真实数据或真实成绩**。防水盒版本通过桌面测试、雪场同意、同意书经专业人士审阅之前，不采集真人数据。见 `docs/hardware-lab/COLLECTION_GUIDE.md`。
+- 手机滑行记录（2026-12-24）：iPhone 安装版可以记录、自检、导出和查看真实的一天。只用合成数据和自动测试检查过，**没有任何真机结果**；模拟器不能证明锁屏记录可靠。见 `docs/engineering/PHONE_INSTALL.md` 和 `PHONE_FIELD_TEST.md`。
 
 ## Hardware Lab V0.1 — 2026-12-03
 
