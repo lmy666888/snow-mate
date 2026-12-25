@@ -2,12 +2,12 @@ import React, { useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import type { TracePoint } from "@snowmate/ride-recording";
-import { colors as c } from "../../theme/tokens";
+import { ride } from "../../theme/tokens";
 import { fitBox } from "../coach/day/model";
 import { AppText, Row } from "../../components/ui";
 const H = 90,
   W = 330;
-/** The way and its height, on plain paper: there is no map of the real place.
+/** The way and its height, for a dark panel: there is no map of the real place.
  * Lines stop where the signal was lost. */
 export function TrackView({
   pieces,
@@ -66,7 +66,8 @@ export function TrackView({
         width="100%"
         style={{
           aspectRatio: box.width / box.height,
-          backgroundColor: c.surface,
+          borderRadius: 14,
+          backgroundColor: ride.duskRaised,
         }}
         viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}
       >
@@ -74,7 +75,7 @@ export function TrackView({
           <Path
             key={i}
             d={d}
-            stroke={c.accent}
+            stroke={ride.way}
             strokeWidth={unit * 0.7}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -87,8 +88,8 @@ export function TrackView({
             cx={now[1]}
             cy={-now[2]}
             r={unit * 2}
-            fill={c.coral}
-            stroke={c.surface}
+            fill={ride.marker}
+            stroke={ride.dusk}
             strokeWidth={unit * 0.6}
           />
         )}
@@ -104,7 +105,7 @@ export function TrackView({
               <Path
                 key={i}
                 d={d}
-                stroke={c.accent}
+                stroke={ride.way}
                 strokeWidth={2}
                 fill="none"
               />
@@ -115,19 +116,19 @@ export function TrackView({
                 x2={plan.sx(at)}
                 y1={0}
                 y2={H}
-                stroke={c.coral}
+                stroke={ride.marker}
                 strokeWidth={2}
               />
             )}
           </Svg>
           <Row style={{ justifyContent: "space-between" }}>
-            <AppText variant="caption" style={{ color: c.muted }}>
+            <AppText variant="caption" style={{ color: ride.lightMuted }}>
               Altitude
             </AppText>
             <AppText
               localize={false}
               variant="caption"
-              style={{ color: c.muted }}
+              style={{ color: ride.lightMuted }}
             >
               {`${plan.low}–${plan.high} m`}
             </AppText>

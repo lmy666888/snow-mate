@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Platform, Pressable } from "react-native";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import type { RunSegment } from "@snowmate/ride-track";
-import { colors as c } from "../../../theme/tokens";
+import { ride } from "../../../theme/tokens";
 import { scoreColor } from "./model";
 import { tapPoint } from "./tap";
 const FONT = Platform.OS === "web" ? "system-ui, sans-serif" : undefined;
@@ -56,19 +56,19 @@ export function ScoreCurve({
       >
         {[40, 60, 80, 100].map((v) => (
           <React.Fragment key={v}>
-            <Line x1={LEFT} x2={W} y1={y(v)} y2={y(v)} stroke={c.border} />
+            <Line x1={LEFT} x2={W} y1={y(v)} y2={y(v)} stroke={ride.duskLine} />
             <SvgText
               fontFamily={FONT}
               x={0}
               y={y(v) + 4}
               fontSize={10}
-              fill={c.muted}
+              fill={ride.lightMuted}
             >
               {v}
             </SvgText>
           </React.Fragment>
         ))}
-        <Path d={d} stroke={c.accent} strokeWidth={2} fill="none" />
+        <Path d={d} stroke={ride.lightMuted} strokeWidth={2} fill="none" />
         {runs.map((r, i) => {
           const v = r.score.value,
             on = r.number === selected;
@@ -80,7 +80,7 @@ export function ScoreCurve({
                   cy={shown(v)}
                   r={on ? 7 : 5}
                   fill={scoreColor(v)}
-                  stroke={c.surface}
+                  stroke={ride.dusk}
                   strokeWidth={2}
                 />
               )}
@@ -91,7 +91,7 @@ export function ScoreCurve({
                   y={shown(v) - 11}
                   fontSize={11}
                   fontWeight="700"
-                  fill={c.text}
+                  fill={ride.light}
                   textAnchor="middle"
                 >
                   {v}
@@ -102,7 +102,7 @@ export function ScoreCurve({
                 x={x(i)}
                 y={H - 6}
                 fontSize={10}
-                fill={on ? c.text : c.muted}
+                fill={on ? ride.light : ride.lightMuted}
                 fontWeight={on ? "700" : "400"}
                 textAnchor="middle"
               >

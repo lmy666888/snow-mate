@@ -11,7 +11,7 @@ import {
 import type { TracePoint } from "@snowmate/ride-recording";
 import type { RideDay, RunSegment } from "@snowmate/ride-track";
 import { TrackView } from "../../recording/TrackView";
-import { colors as c } from "../../../theme/tokens";
+import { colors, ride } from "../../../theme/tokens";
 import {
   AppButton,
   AppCard,
@@ -41,26 +41,48 @@ export function Fact({
   value,
   label,
   wide,
+  color,
+  muted = colors.muted,
 }: {
   value: string;
   label: string;
   /** Three to a row. */
   wide?: boolean;
+  color?: string;
+  muted?: string;
 }) {
   return (
     <View style={{ minWidth: wide ? "30%" : 0, gap: 2 }}>
       <AppText
         localize={false}
-        style={{ fontSize: 20, lineHeight: 26, fontWeight: "600" }}
+        style={[
+          { fontSize: 20, lineHeight: 26, fontWeight: "600" },
+          !!color && { color },
+        ]}
       >
         {value}
       </AppText>
-      <AppText variant="caption" style={{ color: c.muted }}>
+      <AppText variant="caption" style={{ color: muted }}>
         {label}
       </AppText>
     </View>
   );
 }
+/** A dark panel: maps and curves shine on it. */
+const Panel = ({ children }: React.PropsWithChildren) => (
+  <AppCard style={{ backgroundColor: ride.dusk, borderColor: ride.duskLine }}>
+    {children}
+  </AppCard>
+);
+const Tinted = ({
+  tint,
+  children,
+}: React.PropsWithChildren<{ tint: "rose" | "lilac" | "peach" | "sky" }>) => (
+  <AppCard style={{ backgroundColor: ride[tint], borderColor: ride.line }}>
+    {children}
+  </AppCard>
+);
+const onDusk = { color: ride.light, muted: ride.lightMuted };
 /** Without a day it shows the generated one. */
 export function DayOverview({
   day = demoDay,
@@ -79,23 +101,23 @@ export function DayOverview({
   const way = recording && recording.trace.length > 0 && (
     <>
       <SectionHeader title="The whole way" />
-      <AppCard>
+      <Panel>
         <TrackView
           pieces={recording.trace}
           at={null}
           label={t("Everything recorded, also lifts and walks")}
         />
-        <AppText variant="label" style={{ color: c.muted }}>
+        <AppText variant="label" style={{ color: ride.lightMuted }}>
           Everything recorded, also lifts and walks. Breaks mean the signal was
           lost. There is no map of this place in the app.
         </AppText>
-      </AppCard>
+      </Panel>
     </>
   );
   if (recording && !runs.length)
     return (
       <>
-        <AppCard>
+        <Tinted tint="lilac">
           <Row style={{ justifyContent: "space-between" }}>
             <AppText variant="title">Your day</AppText>
             {origin}
@@ -103,24 +125,34 @@ export function DayOverview({
           <AppText>
             No runs were found. That is normal for a test without snow.
           </AppText>
-        </AppCard>
+        </Tinted>
         {way}
       </>
     );
   return (
     <>
-      <AppCard>
+      <Panel>
         <Row style={{ justifyContent: "space-between" }}>
-          <AppText variant="title">Your day</AppText>
+          <AppText variant="title" style={{ color: ride.light }}>
+            Your day
+          </AppText>
           {origin}
         </Row>
         <Row style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-          <Fact value={km(day.distanceM, i18n.language)} label="Riding" />
-          <Fact value={metres(day.dropM, i18n.language)} label="Descent" />
-          <Fact value={String(runs.length)} label="Runs" />
-          <Fact value={clock(day.movingS)} label="Time moving" />
+          <Fact
+            {...onDusk}
+            value={km(day.distanceM, i18n.language)}
+            label="Riding"
+          />
+          <Fact
+            {...onDusk}
+            value={metres(day.dropM, i18n.language)}
+            label="Descent"
+          />
+          <Fact {...onDusk} value={String(runs.length)} label="Runs" />
+          <Fact {...onDusk} value={clock(day.movingS)} label="Time moving" />
         </Row>
-        <AppText variant="label" style={{ color: c.muted }}>
+        <AppText variant="label" style={{ color: ride.lightMuted }}>
           {recording
             ? "Worked out on this phone from your recording. The rules were only tried on generated data, so numbers can be wrong. Lifts are not counted."
             : "A generated day on an invented mountain. Lifts are not counted."}
@@ -150,17 +182,17 @@ export function DayOverview({
             />
           ))}
         </Row>
-      </AppCard>
+      </Panel>
       {run ? (
         <RunDetail run={run} best={run === best} recordingId={recording?.id} />
       ) : (
-        <AppText style={{ color: c.muted }}>
+        <AppText style={{ color: ride.muted }}>
           Tap a line or a number to look at one run.
         </AppText>
       )}
       {way}
       <SectionHeader title="Score of each run" />
-      <AppCard>
+      <Panel>
         <Badge tone="gold">DEMO SCORE</Badge>
         <ScoreCurve
           runs={runs}
@@ -168,13 +200,13 @@ export function DayOverview({
           onSelect={toggle}
           label={`${t("Demo score of each run")}: ${runs.map((r) => `${r.number}: ${r.score.value ?? "–"}`).join(", ")}`}
         />
-        <AppText variant="label" style={{ color: c.muted }}>
+        <AppText variant="label" style={{ color: ride.lightMuted }}>
           Simple placeholder rules about rhythm, not a judgement of your
           technique. Speed never adds points.
         </AppText>
-      </AppCard>
+      </Panel>
       <SectionHeader title="Practice so far" />
-      <AppCard>
+      <Tinted tint="lilac">
         <Badge tone="gold">DEMO SCORE</Badge>
         {skills(day).map((s) => (
           <View
@@ -188,53 +220,57 @@ export function DayOverview({
               <AppText localize={false}>{s.value}</AppText>
             </Row>
             <View
-              style={{ height: 8, borderRadius: 4, backgroundColor: c.raised }}
+              style={{
+                height: 8,
+                borderRadius: 4,
+                backgroundColor: ride.light,
+              }}
             >
               <View
                 style={{
                   width: `${s.value}%`,
                   height: 8,
                   borderRadius: 4,
-                  backgroundColor: c.accent,
+                  backgroundColor: ride.turns,
                 }}
               />
             </View>
-            <AppText variant="label" style={{ color: c.muted }}>
+            <AppText variant="label" style={{ color: ride.muted }}>
               {s.about}
             </AppText>
           </View>
         ))}
-      </AppCard>
+      </Tinted>
       <SectionHeader title="Little wins" />
-      <AppCard>
+      <Tinted tint="peach">
         {achievements(day).map((a) => (
           <Row
             key={a.id}
             style={{ alignItems: "flex-start", opacity: a.earned ? 1 : 0.6 }}
           >
             {a.earned ? (
-              <Award size={22} color={c.accent} />
+              <Award size={22} color={ride.turns} />
             ) : (
-              <Circle size={22} color={c.muted} />
+              <Circle size={22} color={ride.muted} />
             )}
             <View style={{ flex: 1 }}>
               <AppText style={{ fontWeight: "600" }}>{a.title}</AppText>
-              <AppText variant="label" style={{ color: c.muted }}>
+              <AppText variant="label" style={{ color: ride.muted }}>
                 {a.about}
               </AppText>
               {!a.earned && (
-                <AppText variant="label" style={{ color: c.muted }}>
+                <AppText variant="label" style={{ color: ride.muted }}>
                   Not yet. There is no hurry.
                 </AppText>
               )}
             </View>
           </Row>
         ))}
-        <AppText variant="label" style={{ color: c.muted }}>
+        <AppText variant="label" style={{ color: ride.muted }}>
           Nothing here is for going faster, farther or longer. Stop when you are
           tired.
         </AppText>
-      </AppCard>
+      </Tinted>
       {!recording && (
         <>
           <AppButton
@@ -276,7 +312,7 @@ function RunDetail({
     total = run.endUs - run.startUs;
   return (
     <View testID="run-detail">
-      <AppCard>
+      <Tinted tint="sky">
         <Row style={{ justifyContent: "space-between" }}>
           <AppText localize={false} variant="title">
             {t("Run {{number}}", { number: run.number })}
@@ -291,17 +327,44 @@ function RunDetail({
             rowGap: 14,
           }}
         >
-          <Fact wide value={km(run.distanceM, i18n.language)} label="Riding" />
-          <Fact wide value={metres(run.dropM, i18n.language)} label="Descent" />
-          <Fact wide value={clock(run.durationS)} label="Duration" />
-          <Fact wide value={kmh(run.averageMps)} label="Average speed" />
-          <Fact wide value={kmh(run.topMps)} label="Top speed" />
           <Fact
+            muted={ride.muted}
+            wide
+            value={km(run.distanceM, i18n.language)}
+            label="Riding"
+          />
+          <Fact
+            muted={ride.muted}
+            wide
+            value={metres(run.dropM, i18n.language)}
+            label="Descent"
+          />
+          <Fact
+            muted={ride.muted}
+            wide
+            value={clock(run.durationS)}
+            label="Duration"
+          />
+          <Fact
+            muted={ride.muted}
+            wide
+            value={kmh(run.averageMps)}
+            label="Average speed"
+          />
+          <Fact
+            muted={ride.muted}
+            wide
+            value={kmh(run.topMps)}
+            label="Top speed"
+          />
+          <Fact
+            muted={ride.muted}
             wide
             value={String(run.score.value ?? "–")}
             label="DEMO SCORE"
           />
           <Fact
+            muted={ride.muted}
             wide
             value={`${Math.round(run.confidence * 100)}%`}
             label="Data quality"
@@ -314,7 +377,7 @@ function RunDetail({
             height: 14,
             borderRadius: 7,
             overflow: "hidden",
-            backgroundColor: c.raised,
+            backgroundColor: ride.light,
           }}
         >
           {run.actions.map((a, i) => (
@@ -356,7 +419,7 @@ function RunDetail({
           })}
         </Row>
         {run.possibleFalls.map((f) => (
-          <AppText key={f.timestampUs} style={{ color: c.gold }}>
+          <AppText key={f.timestampUs} style={{ color: ride.warn }}>
             {t(
               "Possible fall after {{time}}. How sure this guess is: {{value}}%.",
               {
@@ -367,14 +430,14 @@ function RunDetail({
           </AppText>
         ))}
         {run.gaps.map((g) => (
-          <AppText key={g.startUs} style={{ color: c.muted }}>
+          <AppText key={g.startUs} style={{ color: ride.muted }}>
             {t(
               "The signal was lost for {{seconds}} s. That part is not counted or drawn.",
               { seconds: Math.round((g.endUs - g.startUs) / 1e6) },
             )}
           </AppText>
         ))}
-        <AppText variant="label" style={{ color: c.muted }}>
+        <AppText variant="label" style={{ color: ride.muted }}>
           Speed is only shown. It never adds points.
         </AppText>
         <AppButton
@@ -388,13 +451,13 @@ function RunDetail({
             )
           }
         />
-      </AppCard>
+      </Tinted>
     </View>
   );
 }
 const MOVE_COLOR = {
-  linked_turns: c.accent,
-  straight_glide: "#C79ABC",
-  air: c.gold,
-  stationary: "#A89DA3",
+  linked_turns: ride.turns,
+  straight_glide: ride.glide,
+  air: ride.air,
+  stationary: ride.standing,
 } as const;

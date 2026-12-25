@@ -94,10 +94,11 @@ export function HoldToStop({ onStop }: { onStop: () => void }) {
 /** Pages that work with recordings, where recording is possible at all. */
 export function RecorderPage({
   title,
+  background,
   children,
-}: React.PropsWithChildren<{ title: string }>) {
+}: React.PropsWithChildren<{ title: string; background?: string }>) {
   return (
-    <ScreenContainer>
+    <ScreenContainer background={background}>
       <PageHeader back badge="ON THIS PHONE" title={title} />
       {recorder ? (
         children

@@ -38,7 +38,11 @@
 | ADR-032 | `packages/ride-track` is pure calculation on the phone; a run is everything between two lifts | Nothing is sent. Runs are found from pressure, distance from smoothed GPS, standing still from motion. The limits were tuned on generated data and need real rides. |
 | ADR-033 | A scorer receives rhythm, balance and flow only | Speed, distance and duration are missing from its type, so neither the demo rules nor a later model can reward them. |
 | ADR-034 | The day overview draws tracks as SVG without map tiles | No request reveals where someone rode. It stays as the fallback when WebGL is missing. |
-| ADR-035 | The 3D replay is one packed MapLibre GL JS page in a WebView, also used for its 2D view | MapLibre Native has no 3D terrain. The page has no network access, and both sides check every message. |
+| ADR-035 | The 3D replay is one packed page in a WebView, also used for its 2D view. Its engine was MapLibre GL JS until ADR-039 | MapLibre Native has no 3D terrain. The page has no network access, and both sides check every message. |
 | ADR-036 | The demo mountain is generated, not taken from a real map | No licence, attribution or request limits apply yet. `MAP_SOURCES.md` compares real sources. |
 | ADR-037 | `HudFrame` 1.x allows `use: "replay"` only | Showing information to someone who rides needs a safety review and a new version. |
 | ADR-038 | Edge angle in a frame names its source | A phone track gives an estimate; only a sensor on the board can measure it. |
+| ADR-039 | Three.js draws the replay, in a sunset style unless the time of the ride says otherwise | Chosen by the owner from two samples. MapLibre draws no shadows, rider or snow. See `RIDE_WORLD_ENGINES.md`. |
+| ADR-040 | A recorded ride gets a mountain made from its own runs and a fixed seed, behind the `Elevation` interface | No map of the place is needed and nobody learns where someone rode. Every area says whether it is measured or generated. Real heights, for example from USGS, can replace the source without a change to the drawing. |
+| ADR-041 | The light follows the sun's height at the place and time of the ride; the phone's clock is the fallback | Works offline and in every season and time zone. The page itself only gets the name of the style, never a time. |
+| ADR-042 | A slow device loses trees, flakes, shadows and sharpness step by step, never track data | It does not go back up during a replay, because a changing picture disturbs more than a simpler one. |

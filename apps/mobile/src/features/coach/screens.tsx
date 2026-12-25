@@ -27,11 +27,11 @@ import {
   SectionHeader,
   go,
 } from "../../components/ui";
-import { colors as c } from "../../theme/tokens";
+import { colors as c, ride } from "../../theme/tokens";
 import { DayOverview } from "./day/DayOverview";
 export function CoachScreen() {
   return (
-    <ScreenContainer>
+    <ScreenContainer background={ride.page}>
       <PageHeader
         title="Find your flow."
         subtitle="Understand the motion. Enjoy the ride."

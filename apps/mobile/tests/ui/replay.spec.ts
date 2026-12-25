@@ -31,8 +31,9 @@ const arrived = (page: Page) =>
   });
 const frameOf = (page: Page) =>
   page.frames().find((f) => f !== page.mainFrame())!;
-/** How much of the picture has the dark colour of run 6. */
-async function trackPixels(page: Page) {
+/** What is in the picture: the two colours of the chosen run, ridden or not, and
+ * how bright the rest is. */
+async function pictureOf(page: Page) {
   const png = (await replay(page).screenshot()).toString("base64");
   return page.evaluate(async (data) => {
     const image = new Image();
@@ -43,17 +44,39 @@ async function trackPixels(page: Page) {
     canvas.height = image.height;
     const context = canvas.getContext("2d")!;
     context.drawImage(image, 0, 0);
-    const { data: p } = context.getImageData(0, 0, image.width, image.height);
-    let count = 0;
-    for (let i = 0; i < p.length; i += 4)
+    const { data: p } = context.getImageData(0, 0, image.width, image.height),
+      wanted = [
+        [0xff, 0x2e, 0x88],
+        [0x1b, 0x47, 0xc9],
+        [0xff, 0x7a, 0xb0],
+        [0x72, 0x8a, 0xd9],
+      ];
+    let track = 0,
+      white = 0,
+      sum = 0,
+      squares = 0;
+    for (let i = 0; i < p.length; i += 4) {
       if (
-        Math.abs(p[i]! - 0x5a) +
-          Math.abs(p[i + 1]! - 0x35) +
-          Math.abs(p[i + 2]! - 0x52) <
-        30
+        wanted.some(
+          (c) =>
+            Math.abs(p[i]! - c[0]!) +
+              Math.abs(p[i + 1]! - c[1]!) +
+              Math.abs(p[i + 2]! - c[2]!) <
+            30,
+        )
       )
-        count++;
-    return count;
+        track++;
+      if (Math.min(p[i]!, p[i + 1]!, p[i + 2]!) > 240) white++;
+      const light = 0.3 * p[i]! + 0.59 * p[i + 1]! + 0.11 * p[i + 2]!;
+      sum += light;
+      squares += light * light;
+    }
+    const n = p.length / 4;
+    return {
+      track,
+      white: white / n,
+      spread: Math.sqrt(squares / n - (sum / n) ** 2),
+    };
   }, png);
 }
 async function time(page: Page) {
@@ -94,12 +117,23 @@ test.describe("with motion", () => {
     await expect(replay(page)).toHaveAttribute("aria-busy", "true");
     // Every part of the flight shows the mountain, never an empty picture.
     for (let i = 0; i < 4; i++) {
-      expect(await trackPixels(page)).toBeGreaterThan(100);
+      const seen = await pictureOf(page);
+      expect(seen.spread).toBeGreaterThan(15);
+      expect(seen.white).toBeLessThan(0.05);
+      // From afar the run is a line. Close to the snow only its band is left.
+      if (!i) expect(seen.track).toBeGreaterThan(100);
       if (i === 1) await shot(page, "m1.4-06-fly-in");
       await page.waitForTimeout(400);
     }
     await arrived(page);
     await expect(replay(page).getByText("SIMULATED")).toBeVisible();
+    await expect(
+      replay(page).getByText("Invented mountain. Not a real map."),
+    ).toBeVisible();
+    // Colourful, not washed out: hardly any white, and clear light and shade.
+    const seen = await pictureOf(page);
+    expect(seen.white).toBeLessThan(0.02);
+    expect(seen.spread).toBeGreaterThan(20);
     const still = await replay(page).screenshot();
     await button(page, "Play").click();
     await expect.poll(() => time(page), { timeout: 90_000 }).toBeGreaterThan(3);
@@ -171,6 +205,44 @@ test("reduced motion: no flight, and lost signal is skipped, not invented", asyn
   await button(page, "Pause").click();
 });
 
+test("leaving the replay takes its page away, and it opens again", async ({
+  page,
+}) => {
+  await page.goto("/coach");
+  await button(page, "Run 3").click();
+  for (let i = 0; i < 3; i++) {
+    await button(page, "Fly in: replay in 3D").click();
+    await arrived(page);
+    await expect(page.locator("iframe")).toHaveCount(1);
+    await button(page, "Go back").click();
+    await expect(page.locator("iframe")).toHaveCount(0);
+    expect(page.frames()).toHaveLength(1);
+  }
+});
+
+test("the light can be chosen, and the demo claims no time of day", async ({
+  page,
+}) => {
+  await page.goto("/coach/replay?run=6");
+  await arrived(page);
+  await expect(page.getByTestId("replay-light")).toHaveText(
+    "Sunset: the demo has no real time of day.",
+  );
+  const pictures = new Set<string>();
+  for (const light of ["Early morning", "Sunset", "Night ride"]) {
+    await button(page, light).click();
+    await expect(button(page, light)).toHaveAttribute("aria-pressed", "true");
+    await page.waitForTimeout(400);
+    const seen = await pictureOf(page);
+    expect(seen.white, light).toBeLessThan(0.02);
+    pictures.add((await replay(page).screenshot()).toString("base64"));
+  }
+  expect(pictures.size).toBe(3);
+  await expect(page.getByTestId("replay-light")).toHaveCount(0);
+  await button(page, "Automatic").click();
+  await expect(page.getByTestId("replay-light")).toBeVisible();
+});
+
 test("a slow device leaves out pictures but keeps the time", async ({
   page,
 }) => {
@@ -192,10 +264,14 @@ test("a slow device leaves out pictures but keeps the time", async ({
     real = (Date.now() - began) / 1000;
   // Up to one slow picture and one second of rounding at each end
   expect(Math.abs(shown - real)).toBeLessThan(real * 0.4);
+  // Trees, snow and shadows go first, and the page says so.
+  await expect(page.getByTestId("replay-quality")).toContainText(
+    "Your track is complete.",
+  );
   await button(page, "Pause").click();
 });
 
-test("without WebGL the flat map is shown", async ({ page }) => {
+test("without WebGL a flat replay is shown", async ({ page }) => {
   await page.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (
@@ -212,6 +288,12 @@ test("without WebGL the flat map is shown", async ({ page }) => {
   await expect(page.getByText(/WebGL is missing/)).toBeVisible();
   await expect(page.getByTestId("ride-map")).toBeVisible();
   await expect(button(page, "Try 3D again")).toBeVisible();
+  // The flat replay really plays.
+  await expect(page.getByTestId("track-now")).toBeVisible();
+  await button(page, "Play").click();
+  await expect.poll(() => time(page)).toBeGreaterThan(3);
+  await button(page, "Pause").click();
+  await expect(page.getByTestId("replay-now")).toHaveText(/^\d+ km\/h$/);
   await shot(page, "m1.4-10-no-webgl");
 });
 
@@ -256,13 +338,13 @@ test("the map page is sealed off and drops foreign messages", async ({
     const target = document.querySelector("iframe")!.contentWindow!;
     for (const m of [
       "x",
-      { v: 1, type: "seek", seconds: 100 },
-      '{"v":1,"type":"seek","seconds":"100"}',
+      { v: 2, type: "seek", seconds: 100 },
+      '{"v":2,"type":"seek","seconds":"100"}',
       '{"v":9,"type":"seek","seconds":100}',
     ])
       target.postMessage(m, "*");
-    window.postMessage('{"v":1,"type":"tick","seconds":99,"playing":false}');
-    window.postMessage('{"v":1,"type":"failed","reason":"error"}');
+    window.postMessage('{"v":2,"type":"tick","seconds":99,"playing":false}');
+    window.postMessage('{"v":2,"type":"failed","reason":"error"}');
   });
   await page.waitForTimeout(500);
   expect(await time(page)).toBeLessThan(3);

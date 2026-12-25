@@ -230,16 +230,18 @@ export function ScreenContainer({
   children,
   style,
   scroll = true,
+  background = c.background,
 }: React.PropsWithChildren<{
   style?: StyleProp<ViewStyle>;
   scroll?: boolean;
+  background?: string;
 }>) {
   const notice = usePrototype((s) => s.notice);
   const notify = usePrototype((s) => s.notify);
   return (
     <SafeAreaView
       edges={["top", "left", "right"]}
-      style={{ flex: 1, backgroundColor: c.background }}
+      style={{ flex: 1, backgroundColor: background }}
     >
       <View style={s.shell}>
         {scroll ? (

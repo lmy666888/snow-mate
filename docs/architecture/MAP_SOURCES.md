@@ -4,7 +4,8 @@
 
 ## 结论
 
-- 现在不使用任何真实地图数据。演示雪山由 `packages/ride-track/src/synthetic.ts` 生成，随 App 打包，回放时没有网络请求。
+- 现在不使用任何真实地图数据。演示雪山由 `packages/ride-track/src/synthetic.ts` 生成，随 App 打包；手机录制的滑行用自己的轨迹生成雪山。回放时没有网络请求。
+- 换成真实高程时，实现 `packages/ride-track/src/land/land.ts` 的 `Elevation`（一个点的高度、是测量还是生成）并传给 `buildLand`，画面部分不用改。
 - 以后做真实雪场时，雪道首选 OpenSkiData 的下载文件，高程首选 Copernicus GLO-30（美国境内可用 USGS 3DEP）。两者都在自己的服务器上裁剪后打包，App 不直接请求第三方。
 - 动手前需要负责人批准，并确认 ODbL 的“相同方式共享”对产品的影响。
 
@@ -33,29 +34,23 @@ OpenSkiMap 网站代码是 Apache-2.0。数据处理程序的仓库没有标明�
 
 | 依赖 | 版本 | 许可证 | 说明 |
 |---|---|---|---|
-| MapLibre GL JS | 5.24.2 | BSD-3-Clause，含 Mapbox v1.13、glfx.js、d3-color 的部分代码 | 许可证全文写入打包页面。没有选 6.x：它把后台线程拆成单独的模块文件，不便放进一个封闭页面 |
+| Three.js | 0.180.0 | MIT | 许可证全文写入打包页面。Hardware Lab 已在使用同一版本 |
 | react-native-webview | 14.0.1 | MIT | Expo SDK 58 指定的版本 |
 | esbuild | 0.25.12 | MIT | 只在打包时使用 |
 
 ## 打包页面
 
-`scripts/build-ride-map.mjs` 把 MapLibre 和 `replay/page/` 合成一个约 1.1 MB 的 HTML，不进入 Git。
+`scripts/build-ride-map.mjs` 把 Three.js 和 `replay/page/` 合成一个约 0.6 MB 的 HTML，不进入 Git。
 
-- 内容安全策略只允许两段已知哈希的脚本，禁止一切连接、表单和外部资源。
+- 内容安全策略只允许一段已知哈希的脚本，禁止一切连接、表单和外部资源。
 - 手机端 WebView 只允许 `about:blank`。`originWhitelist` 必须是 `*`：不在名单里的地址会被这个库交给系统浏览器打开，所以由我们自己的检查拒绝。
-- 网页端放在没有同源权限的沙盒框架中。框架若加载第二个页面，立即移除并改用平面地图。
+- 网页端放在没有同源权限的沙盒框架中。框架若加载第二个页面，立即移除并改用平面回放。
 - 双方的消息带版本号，字段、类型和范围不符就丢弃。时间从这一趟的起点算起，页面拿不到当天的钟点。
+
+## 画面素材
+
+地形、远山、树、滑手、雪板、雪花、天空、灯和图标全部由 `replay/page/` 和 `packages/ride-track/src/land/` 的代码生成。没有外部图片、模型、贴图、字体或声音，也没有使用任何游戏或品牌的角色和标志。
 
 ## 实测
 
-Apple M5 Pro，Chromium（Metal），393×400 的地图，像素比 3，每种 10 秒：
-
-| 视角 | 帧率 | 最慢的 1% |
-|---|---|---|
-| 第三人称 1× | 60 fps | 16.8 ms |
-| 第一人称 1× | 60 fps | 16.8 ms |
-| 第一人称 8× | 60 fps | 16.8 ms |
-
-60 fps 是该屏幕的上限。**iPhone、Android 手机和 WebView：未测试。** 桌面结果不能说明手机的表现。
-
-没有显卡的 CI 用软件渲染，每帧约 3 秒，基本无法观看。回放时间仍按实际时间前进，只是画面变少。App 目前不会因为帧率低而自动退回 2D，用户可以手动切换。
+见 [回放引擎](RIDE_WORLD_ENGINES.md)。
