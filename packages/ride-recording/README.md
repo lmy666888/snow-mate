@@ -9,7 +9,7 @@
 ```ts
 const reader = recordingReader();
 for (const piece of pieces) reader.push(piece); // 可以分很多小块
-const recording = reader.finish(); // 没有任何可读数据时为 null
+const recording = reader.finish(); // 不是录制文件时为 null
 const summary = summarise(recording); // 自检、一天的滑行、简化路线
 ```
 
@@ -20,6 +20,7 @@ const summary = summarise(recording); // 自检、一天的滑行、简化路线
 每秒追加一组数据块，从不改写已有内容。每块有类型、序号、长度和 CRC32，格式见 `src/format.ts`。文件保存 iOS 的原始数值，换算只在读取时做，所以换算写错也不会毁掉录制。
 
 - **被杀或没电**：最后一块可能不完整，读取时跳过，前面的都能读。目标是最多丢最后几秒。
+- **开头损坏**：不需要 start 块。只要有一个有效的时钟块和数据，就读出其余完好的内容，来源按 `real_unverified` 处理，`damagedStart` 为真。第一个时钟块也损坏时，用下一个时钟推算之前的数据。
 - **中间损坏**：跳到下一个有效的块，并报告损坏的字节数和缺少的块。
 - **App 停过一段时间**：重新打开后写进同一个文件。超过 60 秒的中断把一天分成几段分析，不连线。
 

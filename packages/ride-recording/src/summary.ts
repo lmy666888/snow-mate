@@ -8,7 +8,7 @@ import { analyseRecording } from "./analyse";
 import { ACCURACY_M, levelOf, type Curves } from "./curves";
 import type { Recording } from "./read";
 /** Saved results with another number are worked out again. */
-export const SUMMARY_VERSION = 2;
+export const SUMMARY_VERSION = 3;
 /** Seconds since the start, metres east and north of the first fix, altitude. */
 export type TracePoint = [s: number, x: number, y: number, z: number | null];
 /** All that the screens need. Small enough to save beside the recording. */

@@ -33,9 +33,10 @@ export function sessionClock() {
     restart: () => {
       restarted = true;
     },
-    mark(clock: Clock): number {
+    /** `leadUs`: how long the recording already ran before the first note. */
+    mark(clock: Clock, leadUs = 0): number {
       const last = current;
-      if (base === null) base = clock.continuousUs;
+      if (base === null) base = clock.continuousUs - leadUs;
       else if (restarted && last) {
         const wall = clock.wallUs - last.wallUs,
           passed = clock.continuousUs - last.continuousUs;

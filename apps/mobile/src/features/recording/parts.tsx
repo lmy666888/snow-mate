@@ -171,7 +171,13 @@ export function SelfCheck({ check: r }: { check: Summary["check"] }) {
             end is kept.
           </AppText>
         )}
-        {(r.damagedBytes > 0 || r.missingChunks > 0) && (
+        {r.damagedStart && (
+          <AppText style={{ color: c.gold }}>
+            The beginning of this file is damaged. Everything intact was read.
+            Where the recording comes from may be unknown.
+          </AppText>
+        )}
+        {!r.damagedStart && (r.damagedBytes > 0 || r.missingChunks > 0) && (
           <AppText style={{ color: c.gold }}>
             A small part of the file was damaged and left out.
           </AppText>

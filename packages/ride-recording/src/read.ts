@@ -21,6 +21,10 @@ export const pressure = (kPa: number) => kPa * 10;
 const LIMIT_US = { gps: 5e6, pressure: 5e6, motion: 0.5e6, clock: 5e6 };
 /** A turning rate this far from an acceleration still belongs to it. */
 const PAIR_US = 20_000;
+/** Data kept while waiting for the first readable clock: about a minute. */
+const EARLY_BYTES = 1 << 18;
+/** A fix older than this was cached before the recording began. */
+const CACHED_US = 5e6;
 
 export interface RecordingEvent {
   /** Session time. */
@@ -41,6 +45,9 @@ export interface Recording {
   interruptions: Span[];
   events: RecordingEvent[];
   curves: Curves;
+  /** The beginning of the file was unreadable. Where the recording comes from
+   * and which phone made it may then be unknown. */
+  damagedStart: boolean;
   /** Broken bytes that were skipped, and chunks known to be missing. */
   damagedBytes: number;
   missingChunks: number;
@@ -72,7 +79,12 @@ export function recordingReader() {
     stopped = false,
     expected = 0,
     damagedBytes = 0,
-    missingChunks = 0;
+    missingChunks = 0,
+    damagedStart = false,
+    chunks = 0,
+    /** Data before the first readable clock, when the beginning is damaged. */
+    early: { kind: number; bytes: Uint8Array }[] = [],
+    earlyBytes = 0;
   /** Seven numbers a sample, reused: hundreds of samples a second for hours. */
   let turns: number[] = [],
     pushes: number[] = [];
@@ -133,6 +145,20 @@ export function recordingReader() {
       into.push(t, unit(x), unit(y), unit(z));
     }
   }
+  /** How long before this clock the kept data begins. */
+  function lead(uptimeUs: number, wallUs: number) {
+    let us = 0;
+    for (const { kind, bytes } of early) {
+      if (bytes.length < 8) continue;
+      const first = i64(
+          new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+          0,
+        ),
+        before = (kind === KIND.gps ? wallUs : uptimeUs) - first;
+      if (kind !== KIND.gps || before <= CACHED_US) us = Math.max(us, before);
+    }
+    return us;
+  }
   function take(kind: number, bytes: Uint8Array) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     if (kind === KIND.start) {
@@ -144,17 +170,27 @@ export function recordingReader() {
     } else if (kind === KIND.clock && bytes.length === 24) {
       pair();
       const wallUs = i64(view, 0),
-        next = clock.mark({
-          wallUs,
-          uptimeUs: i64(view, 8),
-          continuousUs: i64(view, 16),
-        });
-      if (!clocks++) startedAtMs = wallUs / 1000;
-      else if (next - now > LIMIT_US.clock)
+        uptimeUs = i64(view, 8),
+        leadUs = clocks ? 0 : lead(uptimeUs, wallUs),
+        next = clock.mark(
+          { wallUs, uptimeUs, continuousUs: i64(view, 16) },
+          leadUs,
+        );
+      if (!clocks++) {
+        startedAtMs = (wallUs - leadUs) / 1000;
+        const waiting = early;
+        early = [];
+        for (const e of waiting) take(e.kind, e.bytes);
+      } else if (next - now > LIMIT_US.clock)
         interruptions.push({ startUs: now, endUs: next });
       now = Math.max(now, next);
-    } else if (!clocks) return;
-    else if (kind === KIND.gps)
+    } else if (!clocks) {
+      // In a whole file the clock comes first, so a clock has been lost.
+      if (kind === KIND.clock || kind === KIND.event) return;
+      damagedStart = true;
+      earlyBytes += bytes.length;
+      if (earlyBytes <= EARLY_BYTES) early.push({ kind, bytes: bytes.slice() });
+    } else if (kind === KIND.gps)
       for (let at = 0; at + SIZE.gps <= view.byteLength; at += SIZE.gps) {
         const accuracyM = view.getFloat32(at + 24, true),
           t = Math.round(clock.fromWall(i64(view, at)));
@@ -220,6 +256,9 @@ export function recordingReader() {
       ) {
         const kind = rest[at + 5]!,
           sequence = view.getUint32(at + 8, true);
+        // Every file begins with a start chunk.
+        if (!chunks++ && (at + damagedBytes > 0 || kind !== KIND.start))
+          damagedStart = true;
         if (kind === KIND.start) expected = sequence;
         missingChunks += Math.max(0, sequence - expected);
         expected = sequence + 1;
@@ -247,9 +286,16 @@ export function recordingReader() {
     finish(): Recording | null {
       parse(true);
       pair();
-      if (origin === null || !clocks) return null;
+      const measured = Object.values(lastUs).some((us) => us >= 0);
+      // Without the start chunk, a clock and data prove that it is a recording.
+      if (!clocks || (origin === null && !measured)) return null;
       return {
-        input: { origin, gps, pressure: air, motion: reducer.finish() },
+        input: {
+          origin: origin ?? known(null),
+          gps,
+          pressure: air,
+          motion: reducer.finish(),
+        },
         curves: curves.finish({ gps, pressure: air }),
         startedAtMs,
         durationUs: now,
@@ -263,6 +309,7 @@ export function recordingReader() {
         },
         interruptions,
         events,
+        damagedStart,
         damagedBytes,
         missingChunks,
       };

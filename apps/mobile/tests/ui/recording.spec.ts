@@ -352,3 +352,27 @@ test("data curves in Chinese with large text on a small screen", async ({
   ).toBeLessThanOrEqual(0);
   await shot(page, "curves-zh-large", 3600);
 });
+
+test("a file with a damaged beginning opens in every view and says so", async ({
+  page,
+}) => {
+  const bytes = generated(DEMO_DAY.slice(0, 8));
+  bytes.fill(0, 0, 1024);
+  await standIn(page, bytes);
+  await page.goto(`/coach/recording?id=${ID}`);
+  const check = page.getByTestId("self-check");
+  await expect(
+    check.getByText(/The beginning of this file is damaged/),
+  ).toBeVisible({ timeout: 60_000 });
+  await expect(check.getByText("No data")).toHaveCount(0);
+  await expect(check.getByText(/A small part of the file/)).toHaveCount(0);
+  for (const name of ["speed", "altitude", "push", "turn"])
+    await expect(
+      page.getByTestId(`chart-${name}`).locator("path").first(),
+    ).toBeVisible();
+  await expect(page.getByText("Your day")).toBeVisible();
+  await expect(button(page, "Run 1")).toBeVisible();
+  // An unknown origin counts as real and unchecked, never as a demo.
+  await expect(page.getByText("MY RECORDING").first()).toBeVisible();
+  await expect(page.getByText("SIMULATED")).toHaveCount(0);
+});
