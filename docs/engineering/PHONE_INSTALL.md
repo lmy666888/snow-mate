@@ -139,3 +139,21 @@ pnpm phone --expires
 | Xcode 提示 Update to recommended settings | 不用理会。它会改动依赖的设置，下次 `pnpm phone` 又会还原 |
 | 提示手机有系统更新 | 滑雪前不要装，选“稍后” |
 | App 一周后打不开 | 正常，重新安装一次 |
+
+## 这些命令验证过没有
+
+截至 2026-12-24。“副本”指同一台 Mac 上另一份代码，用虚构的 Team 和名字，不碰正在使用的工程。
+
+| 命令 | 状态 |
+|---|---|
+| `pnpm install` | 运行过（副本，使用本机已有的缓存） |
+| `pnpm phone` | 运行过（副本，连续两次；最后“打开 Xcode”一步用替身代替） |
+| `SNOWMATE_BUNDLE_ID=… pnpm phone` | 运行过（副本，用虚构的名字） |
+| `pnpm phone --expires` | 运行过，读出了日期 |
+| `pnpm ride-file 文件路径` | 运行过，并由 CI 每次运行，包括项目外、带空格和中文的路径。只用过合成文件 |
+| `brew install cocoapods` | 运行过，装好的是 1.17.0 |
+| `sudo xcode-select -s /Applications/Xcode.app` | **没有验证**，需要 Mac 密码 |
+
+真机编译只验证到“不签名也能编译成功”。签名、安装和手机上的操作要由你完成。
+
+最低版本这个错误，自动测试以前没有发现：Xcode 27.3 的窗口打开工程后，依赖的最低版本被改成了 17.0，而 App 仍是 16.4。命令行编译不会这样改，所以能通过。现在 CI 会先把依赖改成 17.0，再编译一次。
