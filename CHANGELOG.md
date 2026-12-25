@@ -6,6 +6,11 @@ Milestones and SemVer are separate identifiers. A published tag is immutable.
 
 ### Added
 
+- The 3D replay is drawn with Three.js: a stylised mountain with shadows, mist and sky, a rider, flying snow from the measured turns, and a band whose colour and shape tell left from right. MapLibre is gone.
+- A recorded ride replays in 3D on a mountain made from its own runs. It is marked as made up, says how much was measured, and is not for finding a way. Heights now join air pressure with a slow GPS correction.
+- The light of a replay follows the time of the ride: morning and day, sunset or night. It can also be chosen.
+- Slow devices leave out trees, flakes and shadows step by step. Without WebGL a flat replay plays instead.
+- New riding colours for the day overview, a single run and the replay.
 - M1.3 Social, on a local Supabase only: account mode next to demo mode, riding buddies and opt-in dating, chat after two likes, first-speaker choice, 24-hour in-app reminder, blocking, reports and safety tips. Ages are self-declared and not verified.
 - Community on a local Supabase: For you, Nearby resorts and Following feeds, order by time, circles, pictures, simulated ride cards, comments, likes, saves, follows and share pictures without place, date or name.
 - Moderation: every post and comment is checked before others see it, failures and pictures go to a person, with reports, appeals, notices, an append-only log and a local review console. The rules are simple and no accuracy is claimed.

@@ -1,4 +1,5 @@
-import { altitudeOf, localMap } from "./geo";
+import { fuseAltitude } from "./altitude";
+import { localMap } from "./geo";
 import { demoScorer } from "./score";
 import { average, quantile, smoothAxis } from "./smooth";
 import {
@@ -95,6 +96,7 @@ export function analyseDay(
         base(points, a, b),
         segments.filter((s) => s.kind === "run").length + 1,
         scorer,
+        heightTrust(height, a, b),
       ),
     );
   }
@@ -114,34 +116,21 @@ export function analyseDay(
 interface Height {
   t: number[];
   z: number[];
+  trust: number[];
   legM: number;
 }
 /** Altitude once a second or so: from pressure, or from GPS when there is none. */
 function altitudes({ gps, pressure }: RideInput): Height {
-  const good = ordered(gps).filter(
-      (f) => f.altitudeM !== null && f.accuracyM <= LIMITS.accuracyM,
-    ),
-    air = ordered(pressure).filter((p) => p.hPa > 300 && p.hPa < 1100);
-  if (air.length < 2)
-    return {
-      t: good.map((f) => f.timestampUs / S),
-      z: average(
-        good.map((f) => f.altitudeM!),
-        30,
-      ),
-      legM: LIMITS.gpsLegM,
-    };
-  const t = air.map((p) => p.timestampUs / S),
-    z = average(
-      air.map((p) => altitudeOf(p.hPa)),
-      3,
-    ),
-    // Pressure gives good differences, GPS the level.
-    offset = quantile(
-      good.map((f) => f.altitudeM! - at({ t, z, legM: 0 }, f.timestampUs / S)),
-      0.5,
-    );
-  return { t, z: z.map((v) => v + offset), legM: LIMITS.legM };
+  const { t, z, trust, source } = fuseAltitude(
+    ordered(gps).filter((f) => f.accuracyM <= LIMITS.accuracyM),
+    ordered(pressure).filter((p) => p.hPa > 300 && p.hPa < 1100),
+  );
+  return {
+    t,
+    z,
+    trust,
+    legM: source === "pressure" ? LIMITS.legM : LIMITS.gpsLegM,
+  };
 }
 /** Drops samples that are broken or go back in time. */
 function ordered<T extends { timestampUs: number }>(samples: readonly T[]) {
@@ -164,7 +153,7 @@ function indexAt(times: readonly number[], t: number) {
   }
   return a;
 }
-function at({ t, z }: Height, time: number): number {
+function at({ t, z }: Pick<Height, "t" | "z">, time: number): number {
   if (!t.length) return 0;
   const i = indexAt(t, time);
   if (i === 0) return z[0]!;
@@ -343,6 +332,11 @@ function streak(points: readonly Point[]): [number, number] | null {
   }
   return range;
 }
+/** The least trusted height counts. */
+const heightTrust = ({ t, trust }: Height, a: number, b: number) =>
+  trust
+    .slice(indexAt(t, a), indexAt(t, b))
+    .reduce((low, v) => Math.min(low, v), trust.length ? 1 : 0);
 /** Metres lost, without counting ripples of the sensor. */
 function descent(height: Height, a: number, b: number) {
   let top = at(height, a),
@@ -416,6 +410,7 @@ function describeRun(
   place: ReturnType<typeof base>,
   number: number,
   scorer: RunScorer,
+  altitudeConfidence: number,
 ): RunSegment {
   let distanceM = 0,
     movingS = 0;
@@ -455,6 +450,7 @@ function describeRun(
       demo: scorer.demo,
     },
     confidence: Math.round(100 * seen * (0.4 + 0.6 * felt)) / 100,
+    altitudeConfidence,
   };
 }
 

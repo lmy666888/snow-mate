@@ -4,7 +4,8 @@ import { findings, silent, startOf } from "../src/features/recording/model";
 import type { PhoneCheck } from "../src/features/recording/native";
 import { moved, zoomed } from "../src/features/recording/curveSpan";
 import { fitBox, flatten } from "../src/features/coach/day/model";
-import type { RideDay } from "@snowmate/ride-track";
+import type { RideDay, RunSegment } from "@snowmate/ride-track";
+import { lightOf } from "../src/features/recording/light";
 const good: PhoneCheck = {
   supported: true,
   simulator: false,
@@ -116,4 +117,27 @@ test("zooming keeps the moment on the screen and stays inside the recording", ()
   assert.deepEqual(zoomed([60, 120], whole, 90, 1e6), whole);
   // Shorter than the closest zoom.
   assert.deepEqual(zoomed([0, 20], [0, 20], 5, 1 / 4), [0, 20]);
+});
+
+test("the light of a replay is that of the ride, not of the moment it is opened", () => {
+  const run = (minutes: number, place = true) =>
+      ({
+        startUs: minutes * 60e6,
+        track: place ? [[{ lat: 39.6, lon: -106.4 }]] : [],
+      }) as unknown as RunSegment,
+    id = "ride-20270105-090000",
+    // Nine in the morning in Colorado, whatever clock this computer has
+    began = Date.parse("2027-01-05T09:00-07:00"),
+    look = (minutes: number) => lightOf(id, run(minutes), began, "en-GB");
+  assert.deepEqual(look(30), { look: "dawn", time: "09:30" });
+  assert.deepEqual(look(4 * 60), { look: "dawn", time: "13:00" });
+  assert.deepEqual(look(7 * 60 + 25), { look: "sunset", time: "16:25" });
+  assert.deepEqual(look(10 * 60), { look: "night", time: "19:00" });
+  // No place or no real time: the phone's own clock decides.
+  assert.equal(lightOf(id, run(600, false), began, "en").look, "night");
+  assert.equal(lightOf(id, run(30), 0, "en").look, "dawn");
+  assert.deepEqual(lightOf("other", run(30, false), 0, "en"), {
+    look: "sunset",
+    time: null,
+  });
 });

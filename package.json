@@ -51,6 +51,8 @@
     "ride-track:typecheck": "pnpm --filter @snowmate/ride-track typecheck",
     "ride-recording:test": "pnpm --filter @snowmate/ride-recording test",
     "ride-recording:typecheck": "pnpm --filter @snowmate/ride-recording typecheck",
+    "ride-world:pictures": "tsx scripts/ride-world-pictures.ts",
+    "ride-world:measure": "tsx scripts/ride-world-measure.ts",
     "hud-frame:test": "pnpm --filter @snowmate/hud-frame test",
     "hud-frame:typecheck": "pnpm --filter @snowmate/hud-frame typecheck",
     "ride-day": "tsx scripts/ride-day.ts",
@@ -74,14 +76,15 @@
   "devDependencies": {
     "@playwright/test": "^1.57.0",
     "@types/node": "^24.19.2",
+    "@types/three": "0.180.0",
     "eslint": "^9.39.0",
     "eslint-config-expo": "~58.0.0",
     "esbuild": "0.25.12",
     "json5": "2.2.3",
-    "maplibre-gl": "5.24.2",
     "onml": "2.5.0",
     "prettier": "^3.10.1",
     "supabase": "3.7.0",
+    "three": "0.180.0",
     "tsx": "^4.20.0",
     "wavedrom": "3.11.1"
   }

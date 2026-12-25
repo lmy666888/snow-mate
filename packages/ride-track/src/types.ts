@@ -114,6 +114,8 @@ export interface RunSegment extends SegmentBase {
   score: RunScore;
   /** How complete and precise the data was, 0 to 1. Not the accuracy of the score. */
   confidence: number;
+  /** How far the heights can be trusted, 0 to 1. Lower without air pressure. */
+  altitudeConfidence: number;
 }
 export interface RideDay {
   version: typeof RIDE_TRACK_VERSION;

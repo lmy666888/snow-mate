@@ -4,15 +4,16 @@ import { useTranslation } from "react-i18next";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import type { HudFrame } from "@snowmate/hud-frame";
 import { AppText } from "../../../components/ui";
+import { colors, ride } from "../../../theme/tokens";
 import { HUD_ACTIONS, HUD_HINTS } from "./model";
-const INK = "#FFFFFF",
-  GLOW = "#FFD9EA",
-  GLASS = "#2B1F2BB8";
+const INK = colors.ink,
+  GLOW = ride.glow,
+  GLASS = ride.glass;
 const panel = {
   backgroundColor: GLASS,
   borderRadius: 16,
   borderWidth: 1,
-  borderColor: "#FFFFFF40",
+  borderColor: ride.glassLine,
   paddingHorizontal: 10,
   paddingVertical: 8,
 } as const;
@@ -85,7 +86,7 @@ export function Hud({ frame }: { frame: HudFrame }) {
             <Svg width={64} height={34} viewBox="0 0 64 34">
               <Path
                 d="M6 30 A26 26 0 0 1 58 30"
-                stroke="#FFFFFF55"
+                stroke={ride.glassScale}
                 strokeWidth={3}
                 strokeLinecap="round"
                 fill="none"
