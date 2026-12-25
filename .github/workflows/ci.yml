@@ -26,6 +26,7 @@ jobs:
       - run: node scripts/extract-ui-text.cjs --check
       - run: node scripts/security-scan.mjs
       - run: pnpm security:test
+      - run: pnpm phone:test
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
@@ -79,6 +80,13 @@ jobs:
       - run: pnpm phone --ci
       - name: Preparing the app changes no committed file
         run: git diff --exit-code
+      # The Xcode window may raise every dependency to its recommended version.
+      # The command line never does, so a too low version of the app stayed hidden.
+      - name: Raise the dependencies like the Xcode window
+        run: |
+          cp apps/mobile/ios/Pods/Pods.xcodeproj/project.pbxproj "$RUNNER_TEMP/pods"
+          sed -i '' -E 's/(IPHONEOS_DEPLOYMENT_TARGET = )[^;]+;/\117.0;/' apps/mobile/ios/Pods/Pods.xcodeproj/project.pbxproj
+          node scripts/ios-target.mjs
       - name: Build Release for an iPhone
         run: |
           set -o pipefail
@@ -89,6 +97,7 @@ jobs:
       - name: Build Release for the simulator
         run: |
           set -o pipefail
+          cp "$RUNNER_TEMP/pods" apps/mobile/ios/Pods/Pods.xcodeproj/project.pbxproj
           xcodebuild -workspace apps/mobile/ios/Snowmate.xcworkspace -scheme Snowmate -configuration Release \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/sim" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build \
             | grep -E "error:|BUILD|\*\*"

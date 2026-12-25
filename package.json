@@ -36,6 +36,7 @@
     "metadata": "node scripts/build-metadata.mjs",
     "build:ios": "node scripts/build-metadata.mjs && pnpm --filter @snowmate/mobile exec expo export --platform ios --output-dir dist-ios",
     "phone": "node scripts/phone-app.mjs",
+    "phone:test": "node --test scripts/ios-target.test.mjs",
     "lab": "pnpm --filter @snowmate/hardware-lab start",
     "lab:build": "pnpm --filter @snowmate/hardware-lab build",
     "lab:typecheck": "pnpm --filter @snowmate/hardware-lab typecheck",

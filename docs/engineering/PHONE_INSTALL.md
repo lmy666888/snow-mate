@@ -58,6 +58,8 @@ pnpm phone
 
 第一次要几分钟。应该看到“1/3”“2/3”“3/3 完成：com.snowmate.app，Release”，然后 Xcode 自动打开。
 
+最后一行应该写着 **最低 iOS 17.0**。`pnpm phone` 每次都会设好这个版本并检查一遍，**不需要在 Xcode 里改 Minimum Deployments**。
+
 如果它停在“✗”开头的一行，照那一行说的做，再运行一次。
 
 ## 第 5 步：选择 Team（第一次）
@@ -133,5 +135,7 @@ pnpm phone --expires
 | Could not launch… / 不受信任 | 重做第 6 步第 4 点，要联网 |
 | The maximum number of apps… | 免费账号同时能装的 App 数量有限，先删掉手机上其他自己安装的 App |
 | Xcode 说不支持这台手机的 iOS 版本 | 手机的 iOS 比 Xcode 新，在 App Store 更新 Xcode |
+| Compiling for iOS 16.4, but module 'Expo' has a minimum deployment target of iOS 17.0 | 工程是用旧代码生成的。更新代码，重新运行 `pnpm phone`，再点 ▶ |
+| Xcode 提示 Update to recommended settings | 不用理会。它会改动依赖的设置，下次 `pnpm phone` 又会还原 |
 | 提示手机有系统更新 | 滑雪前不要装，选“稍后” |
 | App 一周后打不开 | 正常，重新安装一次 |

@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync,
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { iosTarget, iosTargetProblems } from './ios-target.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'), app = join(root, 'apps/mobile'), ios = join(app, 'ios');
 const ci = process.argv.includes('--ci');
 const say = (text) => console.log(`\n${text}`);
@@ -32,9 +33,11 @@ if (!output('pod', '--version')) stop('还没有安装 CocoaPods。请运行：\
 const memory = join(root, '.local/phone.json');
 const saved = existsSync(memory) ? JSON.parse(readFileSync(memory, 'utf8')) : {};
 const project = () => existsSync(ios) && readdirSync(ios).find((f) => f.endsWith('.xcodeproj'));
-// Xcode writes the chosen team into the generated project, which is made anew each time.
-const team = project() && readFileSync(join(ios, project(), 'project.pbxproj'), 'utf8').match(/DEVELOPMENT_TEAM = "?([A-Z0-9]{10})"?;/)?.[1];
-const bundle = process.env.SNOWMATE_BUNDLE_ID || saved.bundle;
+// Xcode writes the chosen team and name into the generated project, which is made anew each time.
+const chosen = project() && existsSync(join(ios, project(), 'project.pbxproj')) ? readFileSync(join(ios, project(), 'project.pbxproj'), 'utf8') : '';
+const team = chosen.match(/DEVELOPMENT_TEAM = "?([A-Z0-9]{10})"?;/)?.[1];
+const named = chosen.match(/PRODUCT_BUNDLE_IDENTIFIER = "?([A-Za-z0-9.-]+)"?;/)?.[1];
+const bundle = process.env.SNOWMATE_BUNDLE_ID || (named !== 'com.snowmate.app' && named) || saved.bundle;
 if (bundle && !/^[A-Za-z][A-Za-z0-9-]*(\.[A-Za-z0-9-]+)+$/.test(bundle)) stop('SNOWMATE_BUNDLE_ID 只能包含字母、数字、连字符和点，例如 com.xiaoxue.snowmate');
 const choice = { ...(bundle && { bundle }), ...((team || saved.team) && { team: process.env.SNOWMATE_TEAM_ID || team || saved.team }) };
 if (!ci) { mkdirSync(join(root, '.local'), { recursive: true }); writeFileSync(memory, JSON.stringify(choice)); }
@@ -63,9 +66,14 @@ const name = project().replace('.xcodeproj', ''), scheme = join(ios, project(), 
 const before = readFileSync(scheme, 'utf8'), after = before.replace(/(<LaunchAction\s+buildConfiguration = )"Debug"/, '$1"Release"');
 if (before === after) stop('没有能把运行方式改成 Release，请不要继续安装。');
 writeFileSync(scheme, after);
+// Expo sets the version of the app itself. The defaults of the project follow, so that only one number is left.
+const settings = join(ios, project(), 'project.pbxproj');
+writeFileSync(settings, readFileSync(settings, 'utf8').replace(/(IPHONEOS_DEPLOYMENT_TARGET = )[^;]+;/g, `$1${iosTarget(app)};`));
 say('2/3 安装 iOS 依赖（第一次要几分钟）');
 run(ios, 'pod', 'install');
-say(`3/3 完成：${choice.bundle ?? 'com.snowmate.app'}，Release`);
+const problems = iosTargetProblems(app);
+if (problems.length) stop(`最低 iOS 版本不一致，请不要继续安装：\n  ${problems.join('\n  ')}`);
+say(`3/3 完成：${choice.bundle ?? 'com.snowmate.app'}，Release，最低 iOS ${iosTarget(app)}`);
 if (!ci) {
  run(root, 'open', join(ios, `${name}.xcworkspace`));
  say(`Xcode 正在打开。${choice.team ? '选择你的 iPhone，再按左上角的 ▶。' : '接着看 docs/engineering/PHONE_INSTALL.md 的第 5 步，选择你的 Team。'}`);
