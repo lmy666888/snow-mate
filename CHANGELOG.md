@@ -20,6 +20,7 @@ Milestones and SemVer are separate identifiers. A published tag is immutable.
 - `packages/hud-frame`: a versioned frame for HUD displays, allowed for replay only. First-person replay shows a simulated HUD whose edge angle is an estimate from the track.
 - Ride recording for the installed iPhone app: a local native module writes raw GPS, pressure, acceleration and rotation to an append-only file on the phone. A damaged or cut-off file stays readable, and gaps stay gaps. Compiled code and generated data only; nothing has been tested on a phone yet.
 - A recorded day opens in the day overview and a flat replay, marked as a real recording and without the invented mountain. `pnpm phone` prepares a Release build for a free Apple account.
+- Data curves below the self check: speed, altitude, acceleration and rotation on one time axis, with zoom. Peaks of a single sample stay visible, and gaps and bad GPS stay empty.
 - Hardware Lab V0.1: standalone desktop simulation of a proposed motion pod with recording, replay and export.
 - Lab roll and pitch relative to horizontal, with stationary calibration, `speed-aided` or `inertial-only` mode, and toe/heel edge from session stance.
 - Measured sampling rate, jitter and clock deviation for sensor streams.

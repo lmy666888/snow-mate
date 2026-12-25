@@ -2,7 +2,12 @@
  * analyses it the way the app does and prints what that took. */
 import { closeSync, openSync, readSync, writeSync } from "node:fs";
 import { DEMO_DAY } from "../../ride-track/src/synthetic";
-import { analyseRecording, recordingReader } from "../src/index";
+import {
+  analyseRecording,
+  recordingReader,
+  summarise,
+  viewCurves,
+} from "../src/index";
 import { writeSyntheticDay } from "../src/synthetic";
 const [, , job, file] = process.argv as string[];
 if (job === "write") {
@@ -31,7 +36,13 @@ if (job === "write") {
   const recording = reader.finish()!,
     read = performance.now(),
     day = analyseRecording(recording),
-    done = performance.now();
+    done = performance.now(),
+    summary = summarise(recording),
+    summed = performance.now();
+  // The finger zooms in and out.
+  for (let i = 0; i < 20; i++)
+    viewCurves(summary.curves, 0, recording.durationUs / 1e6);
+  const viewMs = (performance.now() - summed) / 20;
   console.log(
     JSON.stringify({
       megabytes: bytes / 1e6,
@@ -42,6 +53,9 @@ if (job === "write") {
       distanceM: day.distanceM,
       readS: (read - began) / 1000,
       analyseS: (done - read) / 1000,
+      viewMs,
+      seconds: summary.curves.s.length,
+      savedMB: JSON.stringify(summary).length / 1e6,
       peakMB: process.resourceUsage().maxRSS / 1024,
     }),
   );

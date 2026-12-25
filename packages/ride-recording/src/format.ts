@@ -55,6 +55,9 @@ export interface RawFix {
   accuracyM: number;
   altitudeM: number;
   verticalAccuracyM: number;
+  /** Unknown when left out. */
+  speedMps?: number;
+  speedAccuracyMps?: number;
 }
 export interface RawVector {
   uptimeUs: number;
@@ -113,9 +116,15 @@ export function chunkWriter() {
         i64(view, at, f.wallUs);
         view.setFloat64(at + 8, f.lat, true);
         view.setFloat64(at + 16, f.lon, true);
-        [f.accuracyM, f.altitudeM, f.verticalAccuracyM, -1, -1, -1, -1].forEach(
-          (v, k) => view.setFloat32(at + 24 + k * 4, v, true),
-        );
+        [
+          f.accuracyM,
+          f.altitudeM,
+          f.verticalAccuracyM,
+          f.speedMps ?? -1,
+          f.speedAccuracyMps ?? -1,
+          -1,
+          -1,
+        ].forEach((v, k) => view.setFloat32(at + 24 + k * 4, v, true));
       });
       return chunk(KIND.gps, new Uint8Array(view.buffer));
     },

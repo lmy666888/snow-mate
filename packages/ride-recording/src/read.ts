@@ -1,6 +1,7 @@
 import { motionReducer, type RideInput } from "@snowmate/ride-track";
 import type { DataOrigin } from "@snowmate/sensor-protocol";
 import { sessionClock } from "./clock";
+import { curveBuilder, type Curves } from "./curves";
 import {
   HEADER,
   KIND,
@@ -39,6 +40,7 @@ export interface Recording {
   /** Times in which nothing at all was recorded. */
   interruptions: Span[];
   events: RecordingEvent[];
+  curves: Curves;
   /** Broken bytes that were skipped, and chunks known to be missing. */
   damagedBytes: number;
   missingChunks: number;
@@ -50,6 +52,7 @@ export interface Recording {
 export function recordingReader() {
   const clock = sessionClock(),
     reducer = motionReducer(),
+    curves = curveBuilder(),
     gps: RideInput["gps"][number][] = [],
     air: RideInput["pressure"][number][] = [],
     events: RecordingEvent[] = [],
@@ -122,13 +125,12 @@ export function recordingReader() {
     const from = i64(view, 0);
     for (let at = 8; at + SIZE.motion <= view.byteLength; at += SIZE.motion) {
       const t = Math.round(clock.fromUptime(from + view.getUint32(at, true)));
-      if (accept(key, t))
-        into.push(
-          t,
-          unit(view.getFloat32(at + 4, true)),
-          unit(view.getFloat32(at + 8, true)),
-          unit(view.getFloat32(at + 12, true)),
-        );
+      if (!accept(key, t)) continue;
+      const x = view.getFloat32(at + 4, true),
+        y = view.getFloat32(at + 8, true),
+        z = view.getFloat32(at + 12, true);
+      curves.motion(key === "acceleration" ? "push" : "turn", t, x, y, z);
+      into.push(t, unit(x), unit(y), unit(z));
     }
   }
   function take(kind: number, bytes: Uint8Array) {
@@ -157,7 +159,13 @@ export function recordingReader() {
         const accuracyM = view.getFloat32(at + 24, true),
           t = Math.round(clock.fromWall(i64(view, at)));
         // iOS marks an unknown value with a negative accuracy.
-        if (accuracyM > 0 && accept("gps", t))
+        if (accuracyM > 0 && accept("gps", t)) {
+          curves.fix(
+            t,
+            accuracyM,
+            view.getFloat32(at + 36, true),
+            view.getFloat32(at + 40, true),
+          );
           gps.push({
             timestampUs: t,
             lat: view.getFloat64(at + 8, true),
@@ -168,6 +176,7 @@ export function recordingReader() {
                 ? view.getFloat32(at + 28, true)
                 : null,
           });
+        }
       }
     else if (kind === KIND.pressure)
       for (
@@ -241,6 +250,7 @@ export function recordingReader() {
       if (origin === null || !clocks) return null;
       return {
         input: { origin, gps, pressure: air, motion: reducer.finish() },
+        curves: curves.finish({ gps, pressure: air }),
         startedAtMs,
         durationUs: now,
         device,

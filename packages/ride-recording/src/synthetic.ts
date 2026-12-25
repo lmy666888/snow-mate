@@ -1,6 +1,7 @@
 /** Turns the generated ski day into the bytes a phone would have written, so
  * that everything after the sensors can be tested. Not exported from the index. */
 import { ORIGIN, generateDay, type Step } from "../../ride-track/src/synthetic";
+import { localMap } from "../../ride-track/src/geo";
 import { chunkWriter, type RawVector } from "./format";
 const WALL_US = 1.8e15,
   UPTIME_US = 86_400e6,
@@ -24,6 +25,17 @@ export function writeSyntheticDay(
       origin,
       device: "Generated",
     };
+  /** From the place before, as the generator knows no speed of the receiver. */
+  const speedAt = (i: number) => {
+    const a = input.gps[i - 1],
+      b = input.gps[i]!;
+    if (!a) return {};
+    const [x, y] = localMap(a.lat, a.lon).toXY(b.lat, b.lon),
+      seconds = (b.timestampUs - a.timestampUs) / 1e6;
+    return seconds > 3
+      ? {}
+      : { speedMps: Math.hypot(x, y) / seconds, speedAccuracyMps: 0.5 };
+  };
   const isDead = (s: number) => dead.some(([a, b]) => s >= a && s < b);
   let pushes: RawVector[] = [],
     turns: RawVector[] = [],
@@ -47,7 +59,7 @@ export function writeSyntheticDay(
       fixes = [],
       samples = [];
     for (; (input.gps[gps]?.timestampUs ?? Infinity) <= end; gps++)
-      fixes.push(input.gps[gps]!);
+      fixes.push({ ...input.gps[gps]!, ...speedAt(gps) });
     for (; (input.pressure[air]?.timestampUs ?? Infinity) <= end; air++)
       samples.push(input.pressure[air]!);
     const was = down;

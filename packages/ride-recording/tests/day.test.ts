@@ -38,6 +38,9 @@ test("eight hours at 100 Hz need little memory and time", (t) => {
     assert.ok(day.lostS < 1);
     assert.equal(day.runs, truth.runs);
     assert.ok(Math.abs(day.distanceM / truth.distanceM - 1) < 0.03);
+    // Curves for the whole day: small to save and quick to draw again.
+    assert.ok(Math.abs(day.seconds / 3600 / day.hours - 1) < 0.01);
+    assert.ok(day.savedMB < 4 && day.viewMs < 100, "curves");
     assert.ok(day.readS < 30 && day.analyseS < 15, "time");
   } finally {
     rmSync(folder, { recursive: true, force: true });
@@ -93,6 +96,7 @@ test("the saved summary is small, broken at gaps and holds no raw data", () => {
   assert.ok(text.length < 1_500_000, `${text.length} bytes`);
   assert.deepEqual(Object.keys(summary).sort(), [
     "check",
+    "curves",
     "day",
     "trace",
     "version",

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { findings, silent, startOf } from "../src/features/recording/model";
 import type { PhoneCheck } from "../src/features/recording/native";
+import { moved, zoomed } from "../src/features/recording/curveSpan";
 import { fitBox, flatten } from "../src/features/coach/day/model";
 import type { RideDay } from "@snowmate/ride-track";
 const good: PhoneCheck = {
@@ -98,4 +99,19 @@ test("a real place of any shape gets a readable drawing", () => {
     segments: [],
   } as unknown as RideDay;
   assert.ok(Number.isFinite(flatten(empty).scale));
+});
+test("zooming keeps the moment on the screen and stays inside the recording", () => {
+  const whole: [number, number] = [0, 28_800];
+  let span = whole;
+  for (let i = 0; i < 8; i++) {
+    span = zoomed(span, whole, 28_790, 1 / 4);
+    assert.ok(span[0] <= 28_790 && span[1] >= 28_790);
+    assert.ok(span[0] >= 0 && span[1] <= 28_800);
+  }
+  assert.equal(span[1] - span[0], 60);
+  assert.deepEqual(moved(span, whole, 0.5), span, "nothing after the end");
+  assert.deepEqual(moved([60, 120], whole, -0.5), [30, 90]);
+  assert.deepEqual(zoomed([60, 120], whole, 90, 1e6), whole);
+  // Shorter than the closest zoom.
+  assert.deepEqual(zoomed([0, 20], [0, 20], 5, 1 / 4), [0, 20]);
 });

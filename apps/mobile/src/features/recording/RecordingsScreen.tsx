@@ -7,6 +7,7 @@ import { tr } from "../../i18n";
 import { colors as c } from "../../theme/tokens";
 import { AppButton, AppCard, AppText, Row, go } from "../../components/ui";
 import { DayOverview } from "../coach/day/DayOverview";
+import { CurvesCard } from "./CurvesCard";
 import { exportRecording } from "./files";
 import { megabytes, startOf } from "./model";
 import { recorder, type RecordingFile } from "./native";
@@ -91,6 +92,11 @@ export function RecordingScreen() {
       {loading.state === "done" ? (
         <>
           <SelfCheck check={loading.summary.check} />
+          <CurvesCard
+            key={loading.file.id}
+            curves={loading.summary.curves}
+            seconds={loading.summary.check.durationUs / 1e6}
+          />
           <DayOverview
             day={loading.summary.day}
             recording={{ id: loading.file.id, trace: loading.summary.trace }}

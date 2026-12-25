@@ -234,3 +234,121 @@ test("a walk without runs still shows the way, in Chinese on a small screen", as
   await expect(page.getByText("正在记录")).toBeVisible();
   await shot(page, "running-zh");
 });
+
+test("data curves: drag, read four values, zoom, gaps and screen reader", async ({
+  page,
+}) => {
+  await standIn(page, generated());
+  await page.goto(`/coach/recording?id=${ID}`);
+  const chart = page.getByTestId("chart-push"),
+    value = (name: string) => page.getByTestId(`curve-${name}`),
+    time = page.getByTestId("curve-time");
+  await expect(chart).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/At rest this is about 1 g/)).toBeVisible();
+  // One axis: the line stands at the same place in all four.
+  const cursors = async () => {
+    const all = await Promise.all(
+      ["speed", "altitude", "push", "turn"].map((n) =>
+        page.getByTestId(`cursor-${n}`).boundingBox(),
+      ),
+    );
+    return new Set(all.map((b) => Math.round(b!.x)));
+  };
+  await chart.scrollIntoViewIfNeeded();
+  const box = (await chart.boundingBox())!,
+    y = box.y + box.height / 2,
+    x = (share: number) => box.x + box.width * share;
+  const before = await time.textContent();
+  await page.mouse.move(x(0.6), y);
+  await page.mouse.down();
+  await page.mouse.move(x(0.65), y, { steps: 4 });
+  await page.mouse.move(x(0.7), y, { steps: 4 });
+  await expect(time).not.toHaveText(before!);
+  await expect(value("speed")).toHaveText(/^\d+\.\d km\/h$/);
+  await expect(value("altitude")).toHaveText(/^\d+ m$/);
+  await expect(value("push")).toHaveText(
+    /^highest \d+\.\d\d g · average \d+\.\d\d g$/,
+  );
+  await expect(value("turn")).toHaveText(/^highest \d+°\/s · average \d+°\/s$/);
+  expect((await cursors()).size).toBe(1);
+  expect(Math.abs([...(await cursors())][0]! - x(0.7))).toBeLessThan(4);
+  await page.mouse.up();
+  await shot(page, "curves", 2600);
+  await page.setViewportSize({ width: 393, height: 852 });
+
+  // The app was off from 19:39 to 22:10 of 48:59.
+  await chart.click({
+    position: { x: (box.width * 1255) / 2939, y: box.height / 2 },
+  });
+  await expect(value("speed")).toHaveText("No valid GPS");
+  await expect(value("push")).toHaveText("No data");
+  await expect(value("turn")).toHaveText("No data");
+  // Two pieces, each an area and a line. Nothing joins them.
+  await expect(chart.locator("path")).toHaveCount(4);
+  await expect(page.getByTestId("chart-speed").locator("path")).toHaveCount(2);
+  await button(page, "Zoom in around this moment").click();
+  await button(page, "Zoom in around this moment").click();
+  await button(page, "Zoom in around this moment").click();
+  await expect(page.getByTestId("curve-span")).toHaveText(
+    /^20:\d\d – 21:\d\d$/,
+  );
+  await expect(page.getByTestId("chart-speed")).toContainText("No valid GPS");
+  await expect(page.getByTestId("chart-push")).toContainText("No data");
+  await button(page, "Show the whole recording").click();
+  await expect(page.getByTestId("curve-span")).toHaveText("0:00 – 48:59");
+  await expect(button(page, "Earlier")).toHaveCount(0);
+
+  // A screen reader hears the time and all four values from one control.
+  const slider = page.getByRole("slider", { name: "Time in the recording" });
+  await expect(slider).toHaveAttribute(
+    "aria-valuetext",
+    /^\d+:\d\d\. Speed: .+\. Altitude: .+\. Acceleration: .+\. Rotation: .+$/,
+  );
+  await expect(
+    page.getByRole("img", { name: /^Speed curve, 0 – \d+ km\/h$/ }),
+  ).toBeVisible();
+});
+
+test("data curves in Chinese with large text on a small screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await standIn(page, generated());
+  await page.goto("/profile/settings");
+  await button(page, "简体中文").click();
+  await page.goto(`/coach/recording?id=${ID}`);
+  const curves = page.getByTestId("curves");
+  await expect(curves).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("数据曲线")).toBeVisible();
+  await expect(curves.getByText(/静止时约为 1 g/)).toBeVisible();
+  await expect(page.getByTestId("curve-turn")).toHaveText(
+    /^最大 \d+ 度\/秒 · 平均 \d+ 度\/秒$/,
+  );
+  // As the largest ordinary text size of the phone does it.
+  await page.evaluate(() => {
+    const all = [...document.querySelectorAll<HTMLElement>("#root *")].map(
+      (e) => [e, getComputedStyle(e)] as const,
+    );
+    const sizes = all.map(
+      ([e, s]) =>
+        [e, parseFloat(s.fontSize), parseFloat(s.lineHeight)] as const,
+    );
+    for (const [e, size, line] of sizes) {
+      e.style.fontSize = `${size * 1.5}px`;
+      if (line) e.style.lineHeight = `${line * 1.5}px`;
+    }
+  });
+  const outside = await curves.evaluate((root) => {
+    const edge = root.getBoundingClientRect();
+    return [...root.querySelectorAll("*")]
+      .filter((e) => e.getBoundingClientRect().right > edge.right + 2)
+      .map((e) => e.textContent);
+  });
+  expect(outside).toEqual([]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+  await shot(page, "curves-zh-large", 3600);
+});

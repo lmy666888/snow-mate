@@ -5,30 +5,33 @@ import {
   type RideDay,
 } from "@snowmate/ride-track";
 import { analyseRecording } from "./analyse";
+import { ACCURACY_M, levelOf, type Curves } from "./curves";
 import type { Recording } from "./read";
 /** Saved results with another number are worked out again. */
-export const SUMMARY_VERSION = 1;
+export const SUMMARY_VERSION = 2;
 /** Seconds since the start, metres east and north of the first fix, altitude. */
 export type TracePoint = [s: number, x: number, y: number, z: number | null];
 /** All that the screens need. Small enough to save beside the recording. */
 export interface Summary {
   version: typeof SUMMARY_VERSION;
-  check: Omit<Recording, "input" | "events">;
+  check: Omit<Recording, "input" | "events" | "curves">;
   day: RideDay;
   /** The whole way, also outside runs. A new piece starts after every gap. */
   trace: TracePoint[][];
+  /** Speed, height and motion, second by second. */
+  curves: Curves;
 }
 const GAP_US = 5e6,
-  ACCURACY_M = 30,
   /** Enough for a phone screen, however long the day was. */
   POINTS = 2500;
 export function summarise(recording: Recording): Summary {
-  const { input, events: _, ...check } = recording;
+  const { input, events: _, curves, ...check } = recording;
   return {
     version: SUMMARY_VERSION,
     check,
     day: JSON.parse(compactDay(analyseRecording(recording))) as RideDay,
     trace: traceOf(input),
+    curves,
   };
 }
 function traceOf({ gps, pressure }: Recording["input"]): TracePoint[][] {
@@ -56,12 +59,7 @@ function traceOf({ gps, pressure }: Recording["input"]): TracePoint[][] {
       ? altitudeOf(p.hPa)
       : null;
   });
-  const shifts = fixes
-      .flatMap((f, i) =>
-        f.altitudeM === null || air[i] === null ? [] : f.altitudeM - air[i]!,
-      )
-      .sort((a, b) => a - b),
-    level = shifts[shifts.length >> 1] ?? 0;
+  const level = levelOf({ gps, pressure }) ?? 0;
   let n = 0;
   return pieces.map((piece) =>
     piece.flatMap((f, i): TracePoint[] => {
