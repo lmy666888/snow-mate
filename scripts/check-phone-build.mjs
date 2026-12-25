@@ -21,4 +21,5 @@ expect(readdirSync(app).includes('zh-Hans.lproj'), 'the questions exist in Chine
 // Only a string that the recorder contains. A missing module would otherwise look like Expo Go.
 const program = readFileSync(join(app, plist.CFBundleExecutable));
 expect(program.includes('snowmate.ride-recorder'), 'the recorder is part of the app');
+expect(!program.includes('snowmate.test.'), 'no stand-in of a test is part of the app');
 if (problems.length) process.exit(1);

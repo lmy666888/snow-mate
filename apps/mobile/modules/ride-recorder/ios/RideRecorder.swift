@@ -463,4 +463,53 @@ final class RideRecorder: NSObject, CLLocationManagerDelegate {
   var activeId: String? { queue.sync { active?.marker.id } }
 }
 
+/// Questions about notifications that always come to an end. Without an answer from
+/// iOS a recording starts all the same: only the alarm may be missing then.
+enum NotificationAccess {
+  /// One queue for all of them, so that a stuck call holds one thread and not many.
+  private static let queue = DispatchQueue(label: "snowmate.ride-recorder.access")
+
+  /// Nil when iOS does not answer in time.
+  static func status(within seconds: Double = 3) async -> UNAuthorizationStatus? {
+    await answer(within: seconds) { done in
+      UNUserNotificationCenter.current().getNotificationSettings { done($0.authorizationStatus) }
+    }
+  }
+
+  /// Asks the person once. The time is long enough to read and answer; after it the
+  /// question stays on the screen and can still be answered.
+  static func ask(within seconds: Double = 20) async {
+    guard await status() == .notDetermined else { return }
+    let _: Bool? = await answer(within: seconds) { done in
+      UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) {
+        granted, _ in done(granted)
+      }
+    }
+  }
+
+  private static func answer<T>(
+    within seconds: Double, _ call: @escaping (@escaping (T) -> Void) -> Void
+  ) async -> T? {
+    await withCheckedContinuation { continuation in
+      let first = First(continuation)
+      queue.async { call { first.answer($0) } }
+      DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { first.answer(nil) }
+    }
+  }
+
+  /// Passes on the first answer only.
+  private final class First<T> {
+    private let lock = NSLock()
+    private var waiting: CheckedContinuation<T?, Never>?
+    init(_ waiting: CheckedContinuation<T?, Never>) { self.waiting = waiting }
+    func answer(_ value: T?) {
+      lock.lock()
+      let waiting = self.waiting
+      self.waiting = nil
+      lock.unlock()
+      waiting?.resume(returning: value)
+    }
+  }
+}
+
 private func micro(_ seconds: TimeInterval) -> Int64 { Int64((seconds * 1e6).rounded()) }

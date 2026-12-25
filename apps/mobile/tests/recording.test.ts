@@ -36,6 +36,8 @@ test("everything that spoils a recording is said before the start", () => {
   for (const change of [
     { motion: "denied" },
     { notifications: "denied" },
+    // iOS never answered: said, but no reason not to record.
+    { notifications: "unknown" },
     { lowPower: true },
     { battery: 0.4 },
     { freeBytes: 0.8e9 },
