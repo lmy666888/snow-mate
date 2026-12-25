@@ -20,6 +20,24 @@ Implementation source: `apps/mobile/src/theme/tokens.ts`, `src/components/ui.tsx
 
 The owner explicitly replaced the initial dark navy concept with a pale pink foundation, a script Snowmate wordmark, and a softer, less masculine visual character. This latest instruction overrides the initial dark-mode-first preference. Light mode is implemented; a separate dark theme is not yet designed. Mountain photography and snowboard domain content remain. No neon/glowing borders or excessive gradients. Photo captions use warm, readable panels. Fictional/live provenance never relies only on color.
 
+## Riding palette
+`ride` in `tokens.ts` colours the day overview, a single run, a recording and the replay. The pink brand, wordmark and mauve buttons stay.
+
+| Role | Token | Hex |
+|---|---|---|
+| Page | page | #FEEBF2 |
+| Tinted cards | rose, lilac, peach, sky | #FFE9F0, #EBDFFA, #FFE3D1, #D9EBFB |
+| Supporting text on tints | muted | #6A4A5C |
+| Notes on tints | warn | #7A4A12 |
+| Dark panels for maps and curves | dusk, duskRaised | #2E1C5A, #442E7C |
+| Text on dark panels | light, lightMuted | #FFF3F7, #DCCBF2 |
+| Demo score, low to high | score | #8F70D9, #E27CCF, #FF9A8F, #FFD57A |
+| Moves | turns, glide, air, standing | #B02A78, #2C78B4, #C2620E, #7D718F |
+
+`apps/mobile/tests/ride-colors.test.ts` checks 4.5:1 for text and 3:1 for lines, that score steps differ in brightness, and that these screens hold no colour of their own.
+
+Suggested for other pages, not done: the recorder, the list of recordings, the self check and the data curves still use near-white cards; the live, summary, analysis and history pages of Coach use the old plum charts; the share picture keeps the pale map.
+
 ## Typography and rhythm
 The Snowmate wordmark uses bundled Allura (SIL OFL 1.1), loaded with expo-font: 35/42 in page headers and 44/52 on welcome. Body and other headings use the native system font (San Francisco on iOS). Font loading has an activity indicator and an error fallback; no remote font service. Caption 10–11/16; label 12–13/18; body 15/23; section 19; title 23/30; display 34/40; welcome hero 49/52. Weights 400, 600, 700. Large headlines use restrained negative tracking; uppercase eyebrows use 2–4-point tracking. Dynamic text scaling is enabled by default; headings wrap without fixed line limits. Largest accessibility sizes still need device review.
 

@@ -202,14 +202,63 @@ test("record, stop by holding, self check, real day and replay", async ({
 
   await button(page, "Run 1 ★").or(button(page, "Run 1")).first().click();
   await button(page, "Replay this run").click();
-  await expect(page.getByTestId("track-now")).toBeVisible();
-  await expect(page.locator("iframe")).toHaveCount(0);
+  const replay = page.getByTestId("replay");
+  await expect(replay).not.toHaveAttribute("aria-busy", "true", {
+    timeout: 60_000,
+  });
+  // A mountain made from the ride, and it says so. Never the demo's mountain.
+  await expect(
+    replay.getByText("Made from your ride. Not a real map."),
+  ).toBeVisible();
+  await expect(page.getByText(/Never use this to find your way/)).toBeVisible();
+  await expect(page.getByText(/invented/i)).toHaveCount(0);
   await expect(page.getByText("SIMULATED", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("replay-light")).toHaveText(
+    /^(Early morning|Sunset|Night ride): this run began at \d+:\d\d.*on the phone's clock/,
+  );
   await button(page, "Play").click();
   await expect(page.getByTestId("replay-time")).not.toHaveText(/^0:00/);
   await button(page, "Pause").click();
   await expect(page.getByTestId("replay-now")).toHaveText(/^\d+ km\/h$/);
-  await shot(page, "replay");
+  await shot(page, "replay", 1300);
+  // Simulated glasses belong to the demo.
+  await button(page, "Rider's eyes").click();
+  await expect(page.getByTestId("hud")).toHaveCount(0);
+  await expect(
+    replay.getByText("Made from your ride. Not a real map."),
+  ).toBeVisible();
+});
+
+test("without WebGL a recorded run plays as a line and a height", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      kind: string,
+      ...rest: unknown[]
+    ) {
+      return /webgl/.test(kind)
+        ? null
+        : (get as (...a: unknown[]) => unknown).call(this, kind, ...rest);
+    } as typeof get;
+  });
+  await standIn(page, generated());
+  await page.goto(`/coach/replay?recording=${ID}&run=1`);
+  await expect(page.getByText(/WebGL is missing/)).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByTestId("track-now")).toBeVisible();
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await expect(page.getByTestId("ride-map")).toHaveCount(0);
+  await expect(page.getByText("SIMULATED", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("MY RECORDING", { exact: true })).toBeVisible();
+  await button(page, "Play").click();
+  await expect(page.getByTestId("replay-time")).not.toHaveText(/^0:00/);
+  await button(page, "Pause").click();
+  await expect(page.getByTestId("replay-now")).toHaveText(/^\d+ km\/h$/);
+  await shot(page, "replay-flat");
 });
 
 test("a walk without runs still shows the way, in Chinese on a small screen", async ({

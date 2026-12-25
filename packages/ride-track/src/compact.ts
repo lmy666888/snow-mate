@@ -6,6 +6,7 @@ const digits: Record<string, number> = {
   balance: 3,
   flow: 3,
   confidence: 2,
+  altitudeConfidence: 2,
 };
 /** A day as short text for saving. Totals come from every point; only the drawn
  * line of the lifts is thinned out. */

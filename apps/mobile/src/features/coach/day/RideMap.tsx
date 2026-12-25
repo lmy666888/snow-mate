@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import Svg, { Circle, G, Path, Rect, Text as SvgText } from "react-native-svg";
 import type { RideDay, Shape } from "@snowmate/ride-track";
 import { tapPoint } from "./tap";
-import { colors as c } from "../../../theme/tokens";
+import { colors as c, ride } from "../../../theme/tokens";
 import { AppText, Row } from "../../../components/ui";
 import {
   NO_SCORE,
@@ -60,9 +60,9 @@ export function RideMap({
         width: "100%",
         borderRadius: 16,
         overflow: "hidden",
-        backgroundColor: c.surface,
+        backgroundColor: ride.dusk,
         borderWidth: 1,
-        borderColor: c.border,
+        borderColor: ride.duskLine,
       }}
     >
       <Svg
@@ -75,8 +75,8 @@ export function RideMap({
           <Path
             key={i}
             d={line(piece)}
-            stroke={c.muted}
-            strokeOpacity={0.45}
+            stroke={ride.lightMuted}
+            strokeOpacity={0.6}
             strokeWidth={8 * k}
             strokeDasharray={`${4 * k} ${22 * k}`}
             strokeLinecap="round"
@@ -86,13 +86,13 @@ export function RideMap({
         {runs.map(({ run, pieces }) => {
           const on = run.number === selected;
           return (
-            <G key={run.number} opacity={selected === null || on ? 1 : 0.28}>
+            <G key={run.number} opacity={selected === null || on ? 1 : 0.4}>
               {pieces.map((piece, i) => (
                 <G key={i}>
                   {on && (
                     <Path
                       d={line(piece)}
-                      stroke={c.surface}
+                      stroke={ride.light}
                       strokeWidth={36 * k}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -118,7 +118,7 @@ export function RideMap({
             opacity={selected === null || selected === run.number ? 1 : 0.4}
           >
             {falls.map(([x, y], i) => (
-              <Mark key={i} x={x} y={y} k={k} text="!" color={c.gold} />
+              <Mark key={i} x={x} y={y} k={k} text="!" color={ride.fall} />
             ))}
             {run.number === best && (
               <Best
@@ -150,7 +150,7 @@ function Best({
     .map((f) => points[Math.floor(points.length * f)]!)
     .filter(Boolean)
     .find((q) => room(q) > 200 * k);
-  return p ? <Mark x={p[0]} y={p[1]} k={k} text="★" color="#5A3552" /> : null;
+  return p ? <Mark x={p[0]} y={p[1]} k={k} text="★" color={ride.best} /> : null;
 }
 function Mark({
   x,
@@ -172,7 +172,7 @@ function Mark({
         cy={y}
         r={58 * k}
         fill={color}
-        stroke={c.surface}
+        stroke={ride.light}
         strokeWidth={12 * k}
       />
       <SvgText
@@ -193,7 +193,7 @@ export function MapLegend({ gaps }: { gaps: boolean }) {
   return (
     <View style={{ gap: 8 }}>
       <Row style={{ flexWrap: "wrap", rowGap: 4 }}>
-        <AppText variant="caption" style={{ color: c.muted }}>
+        <AppText variant="caption" style={{ color: ride.lightMuted }}>
           DEMO SCORE
         </AppText>
         {steps.map((s) => (
@@ -206,17 +206,17 @@ export function MapLegend({ gaps }: { gaps: boolean }) {
                 backgroundColor: s.color,
               }}
             />
-            <AppText variant="caption" style={{ color: c.muted }}>
+            <AppText variant="caption" style={{ color: ride.lightMuted }}>
               {s.label}
             </AppText>
           </Row>
         ))}
       </Row>
-      <AppText variant="caption" style={{ color: c.muted }}>
+      <AppText variant="caption" style={{ color: ride.lightMuted }}>
         ★ best run · ! possible fall · dotted: lift
       </AppText>
       {gaps && (
-        <AppText variant="caption" style={{ color: c.muted }}>
+        <AppText variant="caption" style={{ color: ride.lightMuted }}>
           A break in a line means the signal was lost. Nothing is filled in.
         </AppText>
       )}

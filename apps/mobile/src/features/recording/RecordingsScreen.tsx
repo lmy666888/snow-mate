@@ -4,7 +4,7 @@ import { useFocusEffect, useLocalSearchParams, router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Share, Trash2 } from "lucide-react-native";
 import { tr } from "../../i18n";
-import { colors as c } from "../../theme/tokens";
+import { colors as c, ride } from "../../theme/tokens";
 import { AppButton, AppCard, AppText, Row, go } from "../../components/ui";
 import { DayOverview } from "../coach/day/DayOverview";
 import { CurvesCard } from "./CurvesCard";
@@ -87,7 +87,7 @@ export function RecordingScreen() {
     // A file that cannot be read can still be exported or deleted.
     file = files?.find((f) => f.id === id);
   return (
-    <RecorderPage title="Your recording.">
+    <RecorderPage title="Your recording." background={ride.page}>
       {file && <Name file={file} />}
       {loading.state === "done" ? (
         <>

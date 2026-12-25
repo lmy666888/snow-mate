@@ -13,3 +13,22 @@ export {
   type MapPicture,
   type Shape,
 } from "./privacy";
+export { fuseAltitude, TRUST, type Altitude } from "./altitude";
+export { lookFor, sunAt, type Look } from "./daylight";
+export {
+  buildLand,
+  gridElevation,
+  landTracks,
+  MEASURED_M,
+  PISTE_M,
+  type AreaKind,
+  type Areas,
+  type Elevation,
+  type Land,
+  type LandPoint,
+  type LandTrack,
+} from "./land/land";
+export { nearLines, type XZ } from "./land/lines";
+export { meshOf, type LandMesh } from "./land/mesh";
+export { hash, noise, random, step } from "./land/noise";
+export { CLEAR_M, plantTrees, type Tree } from "./land/trees";
